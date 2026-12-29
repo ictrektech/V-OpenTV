@@ -83,8 +83,8 @@ PACKAGE_VERSION=0.1.0 ./ictrek.app/scripts/package.sh
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
 | `FEISHU_APP_ID` / `FEISHU_APP_SECRET` | Secret | 飞书应用凭据，打包时读取发布表 |
-| `FEISHU_SPREADSHEET_TOKEN` | Secret（可选） | 覆盖默认发布表格 token |
-| `VOS_DISPATCH_TOKEN` | Secret（`vos-appstore` 环境） | 提交 VOS App Store 中央发布器 |
+| `FEISHU_SPREADSHEET_TOKEN` | Secret（必填） | 飞书发布表 spreadsheet token |
+| `APPSTORE_IP` / `APPSTORE_TOKEN` | Secret（必填） | VOS App Store 上传主机与 SSH 隧道密码（`tunneluser@IP:32222`） |
 
 ## 鉴权与多用户隔离
 
@@ -97,8 +97,6 @@ PACKAGE_VERSION=0.1.0 ./ictrek.app/scripts/package.sh
 - 本地模式（`VOS_MODE=false`）固定使用本机目录，行为与上游 OpenTV 单用户版一致。
 - 模型提供方配置、API Key、用户偏好设置、自定义模板与自定义技能登记同样按账号隔离，存储在各账号独立的配置目录中。
 
-## Immediate VOS publication
+## 直接上传 VOS App Store
 
-The release administrator configures `VOS_DISPATCH_TOKEN` in the restricted `vos-appstore` environment. Store credentials stay exclusively in `ictrektech/vos-publisher`.
-
-The release workflow submits the release digest to the central publisher and waits for the stable download to match the packaged bytes. Check the appstore job for the delivery link. If it fails, retry the failed job for the same release. Developers need no local dispatch credentials or central repository access.
+与 v-office、V-Cine、V-ChatCut、mcphub 等应用一致：打包并创建 GitHub Release 后，工作流通过 `ictrek.app/scripts/appstore_tunnel.sh` 用 `APPSTORE_IP` / `APPSTORE_TOKEN` 建立 SSH 隧道（22 之外的端口 `32222`，转发本地 `18899` 到商店后台 `127.0.0.1:18090`），再以 multipart 上传到 `http://127.0.0.1:18899/api/appstore/apps`（`channel=stable`，带 `force=true`）。上传成功即上架 VOS 商店，不依赖中央发布器。

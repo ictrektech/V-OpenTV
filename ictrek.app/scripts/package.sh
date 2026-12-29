@@ -31,7 +31,7 @@ PACKAGE_VERSION="${PACKAGE_VERSION:-}"
 # Release spreadsheet: one sheet per hardware profile, one service column per
 # image. Row 1 = component name, row 2 = image repository, row 4+ = tags with
 # the date in column A (newest first).
-SPREADSHEET_TOKEN="${FEISHU_SPREADSHEET_TOKEN:-Htotsn3oahO1zxt73YMcaB1zn8e}"
+SPREADSHEET_TOKEN="${FEISHU_SPREADSHEET_TOKEN:-}"
 FEISHU_CONFIG_FILE="${FEISHU_CONFIG_FILE:-${HOME}/.feishu.components.json}"
 FEISHU_FALLBACK_CONFIG_FILE="${FEISHU_FALLBACK_CONFIG_FILE:-${HOME}/.feishu.json}"
 
@@ -257,6 +257,7 @@ if [[ -n "${V_OPENTV_PACKAGE_AMD_IMAGE:-}" && -n "${V_OPENTV_PACKAGE_ARM_IMAGE:-
   resolved_images[V_OPENTV_arm]="${V_OPENTV_PACKAGE_ARM_IMAGE}"
   echo "package.sh: using local image overrides" >&2
 else
+  [[ -n "${SPREADSHEET_TOKEN}" ]] || die "FEISHU_SPREADSHEET_TOKEN is not set; cannot resolve image tags"
   load_feishu_auth || die "no usable Feishu credentials; cannot resolve image tags"
   for profile_spec in "${PROFILES[@]}"; do
     IFS='|' read -r profile sheet_title <<< "${profile_spec}"

@@ -19,8 +19,6 @@ concurrency:
 
 jobs:
   release:
-    outputs:
-      store_version: ${{ steps.store_version.outputs.version }}
     runs-on: ubuntu-latest
     env:
       RELEASE_TAG: ${{ inputs.version && format('vos-v-opentv-v{0}', inputs.version) || github.ref_name }}
@@ -59,6 +57,7 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
           GH_TOKEN: ${{ github.token }}
+          FEISHU_SPREADSHEET_TOKEN: ${{ secrets.FEISHU_SPREADSHEET_TOKEN }}
         run: |
           set -euo pipefail
           PACKAGE_VERSION="$VERSION" ./ictrek.app/scripts/package.sh
@@ -99,24 +98,30 @@ jobs:
             --title "$public_tag" \
             --notes-file release-notes.md
 
-      - name: Pass the release version to the store
-        id: store_version
+      - name: Open VOS App Store SSH tunnel
         env:
-          REQUESTED_VERSION: ${{ inputs.version }}
-        run: |
-          version="${REQUESTED_VERSION:-${GITHUB_REF_NAME#vos-v-opentv-v}}"
-          printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
+          APPSTORE_IP: ${{ secrets.APPSTORE_IP }}
+          APPSTORE_TOKEN: ${{ secrets.APPSTORE_TOKEN }}
+        run: bash ictrek.app/scripts/appstore_tunnel.sh open
 
-  appstore:
-    needs: release
-    environment: vos-appstore
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: write
-    steps:
-      - name: Request central VOS publication
-        uses: ictrektech/V-Scheduler/.github/actions/request-vos@5cb416b2d000f2af687a999d03a5f7c2411360d5
-        with:
-          app-id: com.ictrek.v-opentv
-          version: ${{ needs.release.outputs.store_version }}
+      - name: Publish package to VOS App Store
+        run: |
+          set -euo pipefail
+          version="${RELEASE_TAG#vos-v-opentv-v}"
+          package="ictrek.app/dist/v_opentv_${version}_pull.tar"
+          publish_response="$(curl -kfsS -F "package=@${package}" -F "force=true" -F "channel=stable" "http://127.0.0.1:18899/api/appstore/apps")" \
+            || publish_response="$(curl -kfsS -F "package=@${package}" -F "force=true" "http://127.0.0.1:18899/api/appstore/apps")"
+          RESPONSE="$publish_response" python3 - <<'PY'
+          import json, os
+          payload = json.loads(os.environ["RESPONSE"])
+          if payload.get("code") != 0:
+              raise SystemExit(f"App Store publish failed: {payload}")
+          data = payload.get("data") or {}
+          print(f"Published {data.get('app_id')}@{data.get('version')} to VOS App Store")
+          PY
+
+      - name: Close VOS App Store SSH tunnel
+        if: always()
+        env:
+          APPSTORE_IP: ${{ secrets.APPSTORE_IP }}
+        run: bash ictrek.app/scripts/appstore_tunnel.sh close

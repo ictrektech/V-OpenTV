@@ -37,7 +37,7 @@ COMPONENT="app"
 BASE_PATH="$(tr -d '[:space:]' < "${app_dir}/src/v-opentv/base-path")"
 
 FEISHU_CONFIG_FILE="${FEISHU_CONFIG_FILE:-${HOME}/.feishu.json}"
-FEISHU_SPREADSHEET_TOKEN="${FEISHU_SPREADSHEET_TOKEN:-Htotsn3oahO1zxt73YMcaB1zn8e}"
+FEISHU_SPREADSHEET_TOKEN="${FEISHU_SPREADSHEET_TOKEN:-}"
 TARGET="${V_OPENTV_BUILD_TARGET:-}"
 TARGET_SHEET_SPEC="${FEISHU_SHEET_TITLE:-}"
 TARGET_SHEET_TITLES=()
@@ -386,6 +386,7 @@ update_feishu_cell() {
 
 update_feishu() {
   local tag="$1"
+  [[ -n "${FEISHU_SPREADSHEET_TOKEN}" ]] || die "FEISHU_SPREADSHEET_TOKEN is not set (use --no-feishu to skip)"
   local app_id app_secret token sheet_id date_row sheet_title
 
   if [[ ! -f "${FEISHU_CONFIG_FILE}" ]]; then
