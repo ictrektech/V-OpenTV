@@ -33,7 +33,7 @@ V-OpenTV（OpenTV）的 VOS 交付定义。应用 ID `com.ictrek.v-opentv`，仓
 
 1. 校验 tag 版本与 `VERSION` 一致；
 2. `package.sh` 从飞书发布表读取 `v-opentv` 列最新镜像 tag，渲染 compose 与清单，生成 pull 模式安装包；
-3. 在已推送的 `vos-v-opentv-v<版本>` tag 上创建 GitHub Release 并上传安装包（不占用上游 `vX.Y.Z` tag）；
+3. 创建公开 tag/Release `v<版本>` 并上传安装包（脚本会自动避开已被占用的 tag）；
 4. 把安装包推送到 VOS App Store（缺少凭据会导致商店任务失败）。
 
 CI 不构建镜像；发布前必须先在构建机上跑 `build_image.sh` 并确认飞书写入成功。
@@ -84,7 +84,8 @@ PACKAGE_VERSION=0.1.0 ./ictrek.app/scripts/package.sh
 | --- | --- | --- |
 | `FEISHU_APP_ID` / `FEISHU_APP_SECRET` | Secret | 飞书应用凭据，打包时读取发布表 |
 | `FEISHU_SPREADSHEET_TOKEN` | Secret（必填） | 飞书发布表 spreadsheet token |
-| `APPSTORE_IP` / `APPSTORE_TOKEN` | Secret（必填） | VOS App Store 上传主机与 SSH 隧道密码（`tunneluser@IP:32222`） |
+
+商店上架不需要在应用仓库配置任何商店 Secret，统一由 `ictrektech/vos-publisher` 中央发布器持有商店凭据。
 
 ## 鉴权与多用户隔离
 
@@ -97,6 +98,6 @@ PACKAGE_VERSION=0.1.0 ./ictrek.app/scripts/package.sh
 - 本地模式（`VOS_MODE=false`）固定使用本机目录，行为与上游 OpenTV 单用户版一致。
 - 模型提供方配置、API Key、用户偏好设置、自定义模板与自定义技能登记同样按账号隔离，存储在各账号独立的配置目录中。
 
-## 直接上传 VOS App Store
+## 中央发布器上架 VOS App Store
 
-与 v-office、V-Cine、V-ChatCut、mcphub 等应用一致：打包并创建 GitHub Release 后，工作流通过 `ictrek.app/scripts/appstore_tunnel.sh` 用 `APPSTORE_IP` / `APPSTORE_TOKEN` 建立 SSH 隧道（22 之外的端口 `32222`，转发本地 `18899` 到商店后台 `127.0.0.1:18090`），再以 multipart 上传到 `http://127.0.0.1:18899/api/appstore/apps`（`channel=stable`，带 `force=true`）。上传成功即上架 VOS 商店，不依赖中央发布器。
+采用 VAI 官方模板：工作流打包 pull 安装包、创建公开 tag/Release `v<版本>` 后，`appstore` 任务通过 `request-vos` 在 Release 上附加 `vos-publish.json`（含包 sha256 摘要）作为发布请求；中央发布器 `ictrektech/vos-publisher` 定时扫描（每小时第 9、39 分钟）并用 Console PAT 上传安装包、回下载校验（`channel=stable`）。不使用 SSH 隧道，也不使用 `APP_STORE` / `APPSTORE_IP` / `APPSTORE_TOKEN`。

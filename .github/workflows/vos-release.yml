@@ -1,134 +1,95 @@
 name: VOS App Release
-
 on:
-  workflow_dispatch:
-    inputs:
-      version:
-        description: 'Version of an existing V-OpenTV VOS trigger tag'
-        required: true
-        type: string
   push:
-    tags: ["vos-v-opentv-v*"]
-
+    tags: ['vos-v-opentv-v*']
 permissions:
-  contents: write
-
+  contents: read
 concurrency:
-  group: ${{ github.workflow }}-${{ inputs.version && format('vos-v-opentv-v{0}', inputs.version) || github.ref_name }}
+  group: vos-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   release:
     runs-on: ubuntu-latest
-    env:
-      RELEASE_TAG: ${{ inputs.version && format('vos-v-opentv-v{0}', inputs.version) || github.ref_name }}
+    permissions:
+      contents: write
+    outputs:
+      store_version: ${{ steps.meta.outputs.version }}
+      app_id: ${{ steps.meta.outputs.app_id }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           fetch-depth: 0
-          ref: refs/tags/${{ env.RELEASE_TAG }}
-
-      - name: Derive version
-        id: version
+          persist-credentials: false
+      - name: Read the version and application ID
+        id: meta
+        env:
+          PREFIX: vos-v-opentv-v
         run: |
           set -euo pipefail
-          version="${RELEASE_TAG#vos-v-opentv-v}"
-          [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] \
-            || { echo "invalid version: $version"; exit 1; }
+          version="${GITHUB_REF_NAME#"$PREFIX"}"
+          [[ "$version" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]]
+          [[ "$version" == "$(tr -d '[:space:]' < ictrek.app/VERSION)" ]]
+          python3 -c 'import yaml' || python3 -m pip install PyYAML==6.0.3
+          app=$(python3 -c 'import yaml; print(yaml.safe_load(open("ictrek.app/src/manifest.yml"))["id"])')
+          [[ "$app" =~ ^com\.ictrek\.[a-z0-9.-]+$ ]]
           echo "version=$version" >> "$GITHUB_OUTPUT"
-
-      - name: Verify VERSION matches the tag
+          echo "app_id=$app" >> "$GITHUB_OUTPUT"
+      - name: Prepare read-only Feishu access
         env:
-          VERSION: ${{ steps.version.outputs.version }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
         run: |
           set -euo pipefail
-          test "$(tr -d '[:space:]' < ictrek.app/VERSION)" = "$VERSION"
-
-      - name: Write Feishu component credentials
-        run: |
-          cat > "$HOME/.feishu.components.json" <<EOF
-          {
-            "feishu_app_id": "${{ secrets.FEISHU_APP_ID }}",
-            "feishu_app_secret": "${{ secrets.FEISHU_APP_SECRET }}"
-          }
-          EOF
-
-      - name: Build pull-mode package
+          : "${FEISHU_APP_ID:?Missing FEISHU_APP_ID}" "${FEISHU_APP_SECRET:?Missing FEISHU_APP_SECRET}"
+          umask 077
+          jq -n '{feishu_app_id:env.FEISHU_APP_ID,feishu_app_secret:env.FEISHU_APP_SECRET}' > "$HOME/.feishu.components.json"
+      - name: Build and verify the pull package
         env:
-          VERSION: ${{ steps.version.outputs.version }}
+          PACKAGE_VERSION: ${{ steps.meta.outputs.version }}
           GH_TOKEN: ${{ github.token }}
           FEISHU_SPREADSHEET_TOKEN: ${{ secrets.FEISHU_SPREADSHEET_TOKEN }}
         run: |
           set -euo pipefail
-          PACKAGE_VERSION="$VERSION" ./ictrek.app/scripts/package.sh
-          test -f "ictrek.app/dist/v_opentv_${VERSION}_pull.tar"
-
-      - name: Create release notes
+          trap 'rm -f "$HOME/.feishu.components.json"' EXIT
+          bash ictrek.app/scripts/package.sh
+          test -s "ictrek.app/dist/v_opentv_${PACKAGE_VERSION}_pull.tar"
+      - name: Publish the GitHub release
         env:
-          VERSION: ${{ steps.version.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.meta.outputs.version }}
         run: |
           set -euo pipefail
-          previous="$(git tag --list 'vos-v-opentv-v*' --sort=-creatordate | grep -vx "$RELEASE_TAG" | head -1 || true)"
+          package="ictrek.app/dist/v_opentv_${VERSION}_pull.tar"
+          tag="v$VERSION"
+          previous=$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // ""')
           {
             echo "Pull-mode VOS app package for com.ictrek.v-opentv (version ${VERSION})."
             echo
             if [[ -n "$previous" ]]; then
               echo "Changes since ${previous}:"
-              git log --no-merges --pretty='- %s (%h)' "${previous}..HEAD"
+              git log --no-merges --pretty='- %s (%h)' "refs/tags/${previous}..HEAD" 2>/dev/null || true
             else
               echo "Initial VOS package release."
-              git log --no-merges --pretty='- %s (%h)' -20 HEAD
             fi
           } > release-notes.md
-
-      - name: Publish GitHub release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          set -euo pipefail
-          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" "ictrek.app/dist/v_opentv_${VERSION}_pull.tar" --clobber
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
+            remote_commit=$(git ls-remote --tags origin "refs/tags/$tag^{}" | awk '{print $1}')
+            [[ -n "$remote_commit" ]] || remote_commit=$(git ls-remote --tags origin "refs/tags/$tag" | awk '{print $1}')
+            [[ "$remote_commit" == "$(git rev-parse HEAD)" ]] || { echo "Release tag $tag already exists on a different commit." >&2; exit 1; }
           else
-            gh release create "$RELEASE_TAG" "ictrek.app/dist/v_opentv_${VERSION}_pull.tar" \
-              --verify-tag --latest \
-              --title "v_opentv ${VERSION}" \
-              --notes-file release-notes.md
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$(git rev-parse HEAD)" --silent
           fi
+          gh release create "$tag" "$package" --verify-tag --latest --title "$tag" --notes-file release-notes.md
 
-      - name: Open VOS App Store SSH tunnel
-        env:
-          APPSTORE_IP: ${{ secrets.APPSTORE_IP }}
-          APPSTORE_TOKEN: ${{ secrets.APPSTORE_TOKEN }}
-        run: bash ictrek.app/scripts/appstore_tunnel.sh open
-
-      - name: Publish package to VOS App Store
-        run: |
-          set -euo pipefail
-          version="${RELEASE_TAG#vos-v-opentv-v}"
-          package="ictrek.app/dist/v_opentv_${version}_pull.tar"
-          echo "Tunnel /api/health probe:"
-          curl -sS -m 10 -D - "http://127.0.0.1:18899/api/health" | head -c 500 || true
-          echo
-          code="$(curl -sS -m 300 -o publish-response.json -w '%{http_code}' -F "package=@${package}" -F "force=true" -F "channel=stable" "http://127.0.0.1:18899/api/appstore/apps")"
-          echo "Publish HTTP status: ${code}"
-          head -c 2000 publish-response.json || true
-          echo
-          CODE="$code" python3 - <<'PY'
-          import json, os
-          code = int(os.environ["CODE"])
-          raw = open("publish-response.json", encoding="utf-8", errors="replace").read()
-          if not (200 <= code < 300):
-              raise SystemExit(f"App Store publish failed with HTTP {code}")
-          payload = json.loads(raw)
-          if payload.get("code") != 0:
-              raise SystemExit(f"App Store publish failed: {payload}")
-          data = payload.get("data") or {}
-          print(f"Published {data.get('app_id')}@{data.get('version')} to VOS App Store")
-          PY
-
-      - name: Close VOS App Store SSH tunnel
-        if: always()
-        env:
-          APPSTORE_IP: ${{ secrets.APPSTORE_IP }}
-        run: bash ictrek.app/scripts/appstore_tunnel.sh close
+  appstore:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Request central VOS publication
+        uses: ictrektech/V-Scheduler/.github/actions/request-vos@5cb416b2d000f2af687a999d03a5f7c2411360d5
+        with:
+          app-id: ${{ needs.release.outputs.app_id }}
+          version: ${{ needs.release.outputs.store_version }}

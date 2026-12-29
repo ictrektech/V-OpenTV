@@ -5,8 +5,8 @@
 #   ./ictrek.app/scripts/update_version.sh [patch|minor|major] [--dry-run]
 #   ./ictrek.app/scripts/update_version.sh X.Y.Z [--dry-run]
 #
-# Auto-bump skips any version whose trigger tag (vos-v-opentv-vX.Y.Z) already exists
-# locally or on origin. VOS store version is independent of upstream vX.Y.Z tags.
+# Auto-bump skips any version whose trigger tag (vos-v-opentv-vX.Y.Z) or public
+# release tag (vX.Y.Z) already exists locally or on origin.
 set -euo pipefail
 
 APP_LABEL="v-opentv"
@@ -64,7 +64,6 @@ version="$major.$minor.$patch"
 
 if [[ -n "$explicit" ]]; then
   version="$explicit"
-  tag="${TAG_PREFIX}${version}"
 fi
 
 # Fetch remote tag list once; network/auth failure must not be treated as absent tags.
@@ -76,9 +75,9 @@ tag_exists() {
 }
 
 skipped=0
-while tag_exists "${TAG_PREFIX}${version}"; do
+while tag_exists "${TAG_PREFIX}${version}" || tag_exists "v${version}"; do
   if [[ -n "$explicit" ]]; then
-    echo "Tag ${TAG_PREFIX}${version} already exists (local or origin)." >&2
+    echo "Tag v${version} or ${TAG_PREFIX}${version} already exists (local or origin)." >&2
     exit 1
   fi
   bump "$part"
@@ -91,7 +90,7 @@ if [[ "$skipped" -gt 0 ]]; then
 else
   echo "Next version: $version"
 fi
-echo "Trigger tag (and GitHub release tag): ${TAG_PREFIX}${version}"
+echo "Trigger tag: ${TAG_PREFIX}${version} -> GitHub release tag v${version}"
 
 if [[ "$dry_run" -eq 1 ]]; then
   echo "Dry run: nothing written, committed, or pushed."
@@ -106,4 +105,4 @@ git push --atomic origin "$branch" "${TAG_PREFIX}${version}" || {
   echo "Push failed; retain the prepared commit/tag and retry that push, without bumping again." >&2
   exit 1
 }
-echo "Pushed ${TAG_PREFIX}${version}; check GitHub Actions and release ${TAG_PREFIX}${version} for publication results."
+echo "Pushed ${TAG_PREFIX}${version}; check GitHub Actions and release v${version} for publication results."
