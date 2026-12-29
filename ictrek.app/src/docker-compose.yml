@@ -45,6 +45,8 @@ x-v-opentv-app: &v-opentv-app
   volumes:
     - *v-opentv-runtime
     - ${VOS_APP_STORAGE_PATH}/data:/data
+    # 平台「数据访问授权」目录：用于把生成产物输出到 NAS（只读授权时应用侧不可写）
+    - ${VOS_APP_EXPOSED_PATH:-/nonexistent}:/exposed:rslave
     - ./v-opentv:/etc/v-opentv:ro
   healthcheck:
     test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:41730/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]

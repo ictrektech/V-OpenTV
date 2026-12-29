@@ -11,6 +11,7 @@ import RiMultiImageLine from 'open-design-ui/icons/multi-image-line';
 import RiMusic2Line from 'open-design-ui/icons/music-2-line';
 import RiSearchLine from 'open-design-ui/icons/search-line';
 import RiUpload2Line from 'open-design-ui/icons/upload-2-line';
+import RiSaveLine from 'open-design-ui/icons/save-line';
 import { ModelAssetIcon } from '@/components/common/ToolIcons';
 import { openMediaLightbox } from '@/utils/nodeVisuals';
 import { useI18n } from '@/store/useI18n';
@@ -69,6 +70,7 @@ export const AssetLibraryDrawer: React.FC = () => {
   const [scope, setScope] = useState<'project' | 'all'>('project');
   const [kindFilter, setKindFilter] = useState<'all' | 'image' | 'video' | 'audio' | 'script' | 'model3d'>('all');
   const [query, setQuery] = useState('');
+  const [savingNasPath, setSavingNasPath] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -454,16 +456,39 @@ export const AssetLibraryDrawer: React.FC = () => {
                 </div>
                 <div className="otv-asset-footer">
                   <span className="otv-asset-name">{asset.name}</span>
-                  <IconButton
-                    type="button"
-                    variant="secondary"
-                    size="xs"
-                    className="otv-asset-add"
-                    title={t.app.mediaPreview.add}
-                    aria-label={t.app.mediaPreview.add}
-                    onClick={() => void spawnAssetNode(asset)}
-                    icon={<RiAddLine size={14} aria-hidden="true" />}
-                  />
+                  <div style={{ display: 'flex', gap: 4 }}>
+                    <IconButton
+                      type="button"
+                      variant="secondary"
+                      size="xs"
+                      disabled={savingNasPath !== null}
+                      title={isZh ? '保存到 NAS' : 'Save to NAS'}
+                      aria-label={isZh ? '保存到 NAS' : 'Save to NAS'}
+                      onClick={async () => {
+                        const key = `${asset.projectId}:${asset.relativePath}`;
+                        setSavingNasPath(key);
+                        try {
+                          const res = await api.saveAssetToNas(asset.projectId, asset.relativePath);
+                          pushToast(isZh ? `已保存到 NAS：${res.fileName}` : `Saved to NAS: ${res.fileName}`, 'success');
+                        } catch (err) {
+                          pushToast(err instanceof Error ? err.message : String(err), 'error');
+                        } finally {
+                          setSavingNasPath(null);
+                        }
+                      }}
+                      icon={<RiSaveLine size={14} aria-hidden="true" />}
+                    />
+                    <IconButton
+                      type="button"
+                      variant="secondary"
+                      size="xs"
+                      className="otv-asset-add"
+                      title={t.app.mediaPreview.add}
+                      aria-label={t.app.mediaPreview.add}
+                      onClick={() => void spawnAssetNode(asset)}
+                      icon={<RiAddLine size={14} aria-hidden="true" />}
+                    />
+                  </div>
                 </div>
               </div>
             );

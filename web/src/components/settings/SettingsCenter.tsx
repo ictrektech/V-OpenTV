@@ -56,6 +56,7 @@ import { LocalAgentsSection } from './LocalAgentsSection';
 import { LocalH3Card } from './LocalH3Card';
 import { ModelProvidersSection } from './ModelProvidersSection';
 import { OpenSkydiveSettingsSection } from './OpenSkydiveSettingsSection';
+import { NasOutputSection } from './NasOutputSection';
 import { LazyStyle } from '../common/LazyStyle';
 import settingsCss from '@/components/settings/settingsStyles';
 import { SettingsNavRail } from './SettingsNavRail';
@@ -707,6 +708,10 @@ export function SettingsCenter() {
           </div>
         </div>
       );
+    }
+
+    if (section === 'nas') {
+      return <NasOutputSection />;
     }
 
     if (section === 'defaults') {

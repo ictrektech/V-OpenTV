@@ -44,6 +44,7 @@ import { mcpArgs, REPO_ROOT } from './paths.ts'; import { bindHostOverride, vosM
 import { currentVosToken } from './vos-auth.ts';
 import { detectViviAgents } from './vos-agents.ts';
 import { publicBasePath } from './public-base.ts';
+import { browseNas, getNasOverview, mkdirInNas, readNasBinding, resolveNasTargetForBinding, saveAssetToNas, saveNasBinding } from './nas-output.ts';
 import { Hono, type Context } from 'hono';
 import { basePath } from 'hono/route';
 import { bodyLimit } from 'hono/body-limit';
@@ -3205,6 +3206,58 @@ export async function createServer(
     const origin = resolveRequestOrigin(request, currentBaseUrl);
     return `${origin.replace(/\/+$/, '')}${publicBasePath()}/mcp`;
   };
+
+  api.get('/nas/locations', async (c) => {
+    try { return c.json(await getNasOverview()); }
+    catch (error) { return c.json({ error: error instanceof Error ? error.message : String(error) }, 500); }
+  });
+
+  api.get('/nas/browse', async (c) => {
+    try { return c.json(await browseNas(c.req.query('path') || '')); }
+    catch (error) { return c.json({ error: error instanceof Error ? error.message : String(error) }, 400); }
+  });
+
+  api.post('/nas/mkdir', async (c) => {
+    const body = (await c.req.json().catch(() => ({}))) as { parent?: string; name?: string };
+    try { return c.json(await mkdirInNas(String(body.parent ?? ''), String(body.name ?? ''))); }
+    catch (error) { return c.json({ error: error instanceof Error ? error.message : String(error) }, 400); }
+  });
+
+  api.get('/nas/binding', async (c) => c.json(await readNasBinding()));
+
+  api.put('/nas/binding', async (c) => {
+    const body = (await c.req.json().catch(() => ({}))) as { defaultTarget?: string; projectId?: string; projectTarget?: string };
+    try {
+      const patch: Parameters<typeof saveNasBinding>[0] = {};
+      if (body.defaultTarget !== undefined) {
+        if (body.defaultTarget) await resolveNasTargetForBinding(body.defaultTarget);
+        patch.defaultTarget = body.defaultTarget;
+      }
+      if (body.projectId !== undefined) {
+        const pid = String(body.projectId);
+        if (!isCanonicalProjectId(pid) || !canReadProject(c, pid)) return c.notFound();
+        const value = String(body.projectTarget ?? '');
+        if (value) await resolveNasTargetForBinding(value);
+        const current = await readNasBinding();
+        const targets = { ...current.projectTargets };
+        if (value) targets[pid] = value; else delete targets[pid];
+        patch.projectTargets = targets;
+      }
+      return c.json(await saveNasBinding(patch));
+    } catch (error) { return c.json({ error: error instanceof Error ? error.message : String(error) }, 400); }
+  });
+
+  api.post('/nas/save', async (c) => {
+    const body = (await c.req.json().catch(() => ({}))) as { projectId?: string; assetRelativePath?: string; targetDir?: string; filename?: string };
+    const projectId = String(body.projectId ?? '');
+    if (!isCanonicalProjectId(projectId) || !canReadProject(c, projectId)) return c.notFound();
+    try {
+      const result = await saveAssetToNas(store, projectId, String(body.assetRelativePath ?? ''), body.targetDir, body.filename);
+      return c.json(result);
+    } catch (error) {
+      return c.json({ error: error instanceof Error ? error.message : String(error) }, 400);
+    }
+  });
 
   api.get('/vos/agents', async (c) => {
     if (!vosMode) return c.json({ vosMode: false, agents: [], mcpEndpoint: null });

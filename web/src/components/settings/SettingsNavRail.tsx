@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import RiArchiveStackLine from 'open-design-ui/icons/archive-stack-line';
 import RiArrowLeftLine from 'open-design-ui/icons/arrow-left-line';
+import RiHardDriveLine from 'open-design-ui/icons/hard-drive-line';
 import { SettingsSearch } from './SettingsSearch';
 import RiComputerLine from 'open-design-ui/icons/computer-line';
 import RiEqualizerLine from 'open-design-ui/icons/equalizer-line';
@@ -36,6 +37,7 @@ const NAV_GROUPS: NavGroupDef[] = [
     id: 'modelsConnections',
     items: [
       { id: 'providers', testId: 'settings-nav-models', icon: RiArchiveStackLine },
+      { id: 'nas', testId: 'settings-nav-nas', icon: RiHardDriveLine },
       { id: 'local-h3', testId: 'settings-nav-local-h3', icon: RiSlideshow3Line },
       { id: 'openskydive', testId: 'settings-nav-openskydive', icon: RiMicLine },
       { id: 'defaults', testId: 'settings-nav-defaults', icon: RiStackLine },

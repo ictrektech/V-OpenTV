@@ -23,3 +23,9 @@ Once installation has completed and the image is present locally, booting or res
 - Model provider configuration, API keys, user preferences, custom templates and custom skill registrations are also isolated per VOS account.
 - The UI language follows the VOS portal locale by default and reacts live to portal changes; picking a specific language overrides it, and System restores following.
 - When anonymous usage telemetry is disabled, the app sends no telemetry requests.
+
+## NAS output
+
+- Bind a default output folder under Settings → NAS output. Only folders granted to V-OpenTV via VOS Data Access Authorization (public folders and your user data folder) appear; read-only folders cannot be bound.
+- In the project Asset Library drawer, click the save icon on an asset card to copy it to the default NAS folder. Existing filenames are never overwritten.
+- If no folders appear, grant read/write permission to V-OpenTV in VOS Data Access Authorization.

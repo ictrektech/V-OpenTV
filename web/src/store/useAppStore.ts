@@ -138,6 +138,7 @@ export type SettingsSection =
   | 'account'
   | 'usage'
   | 'providers'
+  | 'nas'
   | 'local-h3'
   | 'openskydive'
   | 'defaults'
@@ -158,6 +159,9 @@ export function normalizeSettingsSection(section?: string): SettingsSection {
     case 'providers':
     case 'models':
       return 'providers';
+    case 'nas':
+    case 'nas-output':
+      return 'nas';
     case 'local-h3':
     case 'h3':
       return 'local-h3';

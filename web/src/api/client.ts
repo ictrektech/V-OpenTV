@@ -188,6 +188,36 @@ export interface ViviAgentInfo {
   state?: string;
 }
 
+export interface NasLocationInfo {
+  id: string;
+  path: string;
+  volumeName: string;
+  name: string;
+  label: string;
+  kind: 'public' | 'user';
+  writable: boolean;
+}
+
+export interface NasBindingInfo {
+  defaultTarget?: string;
+  projectTargets: Record<string, string>;
+}
+
+export interface NasOverviewInfo {
+  available: boolean;
+  exposedMounted: boolean;
+  locations: NasLocationInfo[];
+  binding: NasBindingInfo;
+}
+
+export interface NasBrowseResultInfo {
+  path: string;
+  volumeName: string;
+  kind: 'public' | 'user';
+  writable: boolean;
+  dirs: Array<{ name: string; path: string; writable: boolean }>;
+}
+
 export interface McpConfigResponse {
   vosMode?: boolean;
   vosAgents?: ViviAgentInfo[];
@@ -1230,6 +1260,26 @@ export const api = {
 
   async getMcpConfig(): Promise<McpConfigResponse> {
     return request<McpConfigResponse>('/mcp/config');
+  },
+
+  async getNasLocations(): Promise<NasOverviewInfo> {
+    return request<NasOverviewInfo>('/nas/locations');
+  },
+
+  async browseNas(path: string): Promise<NasBrowseResultInfo> {
+    return request<NasBrowseResultInfo>(`/nas/browse?path=${encodeURIComponent(path)}`);
+  },
+
+  async mkdirNas(parent: string, name: string): Promise<{ name: string; path: string }> {
+    return request('/nas/mkdir', { method: 'POST', body: JSON.stringify({ parent, name }) });
+  },
+
+  async setNasDefaultTarget(defaultTarget: string): Promise<NasBindingInfo> {
+    return request('/nas/binding', { method: 'PUT', body: JSON.stringify({ defaultTarget }) });
+  },
+
+  async saveAssetToNas(projectId: string, assetRelativePath: string, targetDir?: string): Promise<{ ok: true; fileName: string; relativePath: string }> {
+    return request('/nas/save', { method: 'POST', body: JSON.stringify({ projectId, assetRelativePath, targetDir }) });
   },
 
   async getScultaStatus(): Promise<ScultaStatus> {
