@@ -1,14 +1,10 @@
 import { BRAND, BRAND_HOST } from '../shared/brand.ts';
-import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
 import puppeteer from 'puppeteer-core';
-
-const execFileAsync = promisify(execFile);
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -31,34 +27,28 @@ function findChrome() {
   throw new Error('Could not locate Chrome/Chromium executable. Set CHROME_PATH.');
 }
 
-// OpenDesign outer ring with centered video play triangle (matches OpenDesign's adaptive favicon.svg)
-const OPENDESIGN_RING_PATH =
-  'M145.5 0C225.857 0 291 65.1426 291 145.5C291 225.857 225.857 291 145.5 291H19.3581C8.64385 291 0.000681982 282.358 0.000616442 271.644C0.000417939 239.193 1.50624e-09 174.523 0 145.5C0 65.1426 65.1426 5.2069e-06 145.5 0ZM145.501 29.1004C81.2147 29.1004 29.1004 81.2147 29.1004 145.501C29.1005 209.786 81.2147 261.9 145.501 261.9C209.786 261.9 261.9 209.786 261.9 145.501C261.9 81.2147 209.786 29.1004 145.501 29.1004Z';
-const VIDEO_PLAY_PATH =
-  'M116.4 92L199.6 139.5Q210 145.5 199.6 151.5L116.4 199Q106 205 106 193V98Q106 86 116.4 92Z';
+// Canonical OpenTV icon artwork is the single source of truth for every raster/SVG variant.
+const ICON_SRC_DIR = path.join(REPO_ROOT, 'ictrek.app', 'src');
+const CANONICAL_ICON_SVG = path.join(ICON_SRC_DIR, 'icon.svg');
 
-// Primary OpenTV favicon SVG (transparent background, dark/light adaptive matching OpenDesign)
-const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-16 -16 323 323"><style>:root{color:#202020}@media(prefers-color-scheme:dark){:root{color:#f2f2f2}}</style><path fill-rule="evenodd" clip-rule="evenodd" d="${OPENDESIGN_RING_PATH}" fill="currentColor"/><path d="${VIDEO_PLAY_PATH}" fill="currentColor"/></svg>
-`;
+function fullBleedIconSvg(svg) {
+  // iOS/Android apply their own masks: fill the tile corners with the same base field
+  // so the squircle continues seamlessly to the square edges (maskable-safe).
+  const cornerField =
+    '<rect width="512" height="512" fill="url(#base)"/>' +
+    '<rect width="512" height="512" fill="url(#bloomA)"/>' +
+    '<rect width="512" height="512" fill="url(#bloomB)"/>';
+  return svg
+    .replace('<g clip-path="url(#tile)">', `${cornerField}<g clip-path="url(#tile)">`)
+    .replace(/<path d="[^"]+" fill="none" stroke="url\(#rim\)" stroke-width="3"\/>/, '');
+}
 
-// Static dark-ink favicon SVG for transparent raster favicons (16x16, 32x32, .ico)
-const RASTER_FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-16 -16 323 323"><path fill-rule="evenodd" clip-rule="evenodd" d="${OPENDESIGN_RING_PATH}" fill="#202020"/><path d="${VIDEO_PLAY_PATH}" fill="#202020"/></svg>
-`;
-
-// App / touch icon SVG (clean OpenDesign off-white tile + dark mark for apple-touch-icon & PWA)
-const APP_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360"><rect width="360" height="360" fill="#fafafa"/><g transform="translate(34.5 34.5)"><path fill-rule="evenodd" clip-rule="evenodd" d="${OPENDESIGN_RING_PATH}" fill="#202020"/><path d="${VIDEO_PLAY_PATH}" fill="#202020"/></g></svg>
-`;
-
-// Desktop macOS/Windows squircle icon SVG
-const DESKTOP_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect x="28" y="28" width="456" height="456" rx="104" fill="#fafafa" stroke="#e4e4e7" stroke-width="4"/><g transform="translate(103 103) scale(1.0515)"><path fill-rule="evenodd" clip-rule="evenodd" d="${OPENDESIGN_RING_PATH}" fill="#18181b"/><path d="${VIDEO_PLAY_PATH}" fill="#18181b"/></g></svg>
-`;
-
-// White-ink symbol for dark OG cards
-const OG_MARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-16 -16 323 323" width="40" height="40"><path fill-rule="evenodd" clip-rule="evenodd" d="${OPENDESIGN_RING_PATH}" fill="#ffffff"/><path d="${VIDEO_PLAY_PATH}" fill="#ffffff"/></svg>`;
-
-// Safari pinned-tab monochrome SVG (black fill only)
-const MASK_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-16 -16 323 323"><path fill-rule="evenodd" clip-rule="evenodd" d="${OPENDESIGN_RING_PATH}" fill="#000"/><path d="${VIDEO_PLAY_PATH}" fill="#000"/></svg>
-`;
+function monochromeMarkSvg(svg, fill) {
+  const tile = svg.match(/<clipPath id="tile"><path d="([^"]+)"/)?.[1];
+  const play = svg.match(/<path d="([^"]+)" fill="url\(#playGrad\)"/)?.[1];
+  if (!tile || !play) throw new Error('Could not extract squircle/play paths from canonical icon.svg');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill-rule="evenodd" clip-rule="evenodd" d="${tile} ${play}" fill="${fill}"/></svg>\n`;
+}
 
 /** Pack PNG buffers into a standard multi-size Windows/browser .ico container. */
 function packPngIco(frames) {
@@ -92,7 +82,7 @@ async function fileToDataUri(filePath, mime) {
   return `data:${mime};base64,${buf.toString('base64')}`;
 }
 
-function buildOgHtml({ locale, canvasPreviewUri, neonThumbUri, changanThumbUri }) {
+function buildOgHtml({ locale, canvasPreviewUri, neonThumbUri, changanThumbUri, ogMarkSvg }) {
   const isZh = locale === 'zh';
   const badgeText = isZh
     ? `Higgsfield &amp; LibTV 开源替代 · ${BRAND_HOST}`
@@ -319,7 +309,7 @@ function buildOgHtml({ locale, canvasPreviewUri, neonThumbUri, changanThumbUri }
     <div class="grid-dots"></div>
     <div class="left">
       <div class="brand-row">
-        <div class="logo-box">${OG_MARK_SVG}</div>
+        <div class="logo-box">${ogMarkSvg}</div>
         <div class="brand-name">Open<span>TV</span></div>
         <div class="pill-top">${badgeText}</div>
       </div>
@@ -370,12 +360,31 @@ function buildOgHtml({ locale, canvasPreviewUri, neonThumbUri, changanThumbUri }
 </html>`;
 }
 
+/** Pack PNG buffers into a macOS .icns container (PNG-encoded icon chunks). */
+function packPngIcns(frames) {
+  const chunks = frames.map(({ type, buffer }) => {
+    const header = Buffer.alloc(8);
+    header.write(type, 0, 4, 'ascii');
+    header.writeUInt32BE(buffer.length + 8, 4);
+    return Buffer.concat([header, buffer]);
+  });
+  const header = Buffer.alloc(8);
+  header.write('icns', 0, 4, 'ascii');
+  header.writeUInt32BE(8 + chunks.reduce((sum, c) => sum + c.length, 0), 4);
+  return Buffer.concat([header, ...chunks]);
+}
+
 async function main() {
   await mkdir(PUBLIC_DIR, { recursive: true });
   await mkdir(DESKTOP_BUILD_DIR, { recursive: true });
 
-  await writeFile(path.join(PUBLIC_DIR, 'favicon.svg'), FAVICON_SVG, 'utf8');
-  await writeFile(path.join(PUBLIC_DIR, 'mask-icon.svg'), MASK_ICON_SVG, 'utf8');
+  const canonicalSvg = await readFile(CANONICAL_ICON_SVG, 'utf8');
+  const faviconSvg = canonicalSvg.replace('<svg ', '<svg width="512" height="512" ');
+  const fullBleedSvg = fullBleedIconSvg(canonicalSvg);
+  const maskIconSvg = monochromeMarkSvg(canonicalSvg, '#000');
+
+  await writeFile(path.join(PUBLIC_DIR, 'favicon.svg'), faviconSvg, 'utf8');
+  await writeFile(path.join(PUBLIC_DIR, 'mask-icon.svg'), maskIconSvg, 'utf8');
 
   const chromePath = findChrome();
   const browser = await puppeteer.launch({
@@ -399,14 +408,16 @@ async function main() {
     const p180 = path.join(PUBLIC_DIR, 'apple-touch-icon.png');
     const p192 = path.join(PUBLIC_DIR, 'icon-192.png');
     const p512 = path.join(PUBLIC_DIR, 'icon-512.png');
+    const p256 = path.join(ICON_SRC_DIR, 'icon.png');
     const p1024 = path.join(DESKTOP_BUILD_DIR, 'icon.png');
 
-    await renderSvgToPng(RASTER_FAVICON_SVG, 16, p16);
-    await renderSvgToPng(RASTER_FAVICON_SVG, 32, p32);
-    await renderSvgToPng(APP_ICON_SVG, 180, p180);
-    await renderSvgToPng(APP_ICON_SVG, 192, p192);
-    await renderSvgToPng(APP_ICON_SVG, 512, p512);
-    await renderSvgToPng(DESKTOP_ICON_SVG, 1024, p1024);
+    await renderSvgToPng(canonicalSvg, 16, p16);
+    await renderSvgToPng(canonicalSvg, 32, p32);
+    await renderSvgToPng(canonicalSvg, 256, p256);
+    await renderSvgToPng(fullBleedSvg, 180, p180);
+    await renderSvgToPng(fullBleedSvg, 192, p192);
+    await renderSvgToPng(fullBleedSvg, 512, p512);
+    await renderSvgToPng(canonicalSvg, 1024, p1024);
 
     // Pack favicon.ico (16x16 + 32x32)
     const icoBuffer = packPngIco([
@@ -415,39 +426,28 @@ async function main() {
     ]);
     await writeFile(path.join(PUBLIC_DIR, 'favicon.ico'), icoBuffer);
 
-    // Build macOS .icns if iconutil is available
-    if (process.platform === 'darwin') {
-      const iconsetTmp = await mkdtemp(path.join(os.tmpdir(), 'opentv-iconset-'));
-      const iconsetDir = path.join(iconsetTmp, 'icon.iconset');
-      await mkdir(iconsetDir, { recursive: true });
-      const iconsetSizes = [
-        [16, 'icon_16x16.png'],
-        [32, 'icon_16x16@2x.png'],
-        [32, 'icon_32x32.png'],
-        [64, 'icon_32x32@2x.png'],
-        [128, 'icon_128x128.png'],
-        [256, 'icon_128x128@2x.png'],
-        [256, 'icon_256x256.png'],
-        [512, 'icon_256x256@2x.png'],
-        [512, 'icon_512x512.png'],
-        [1024, 'icon_512x512@2x.png'],
+    // Build macOS .icns across all platforms (PNG-encoded chunks, no iconutil required)
+    const iconsetTmp = await mkdtemp(path.join(os.tmpdir(), 'opentv-iconset-'));
+    try {
+      const icnsSizes = [
+        ['ic14', 16],
+        ['ic13', 32],
+        ['ic12', 32],
+        ['ic11', 64],
+        ['ic07', 128],
+        ['ic08', 256],
+        ['ic09', 512],
+        ['ic10', 1024],
       ];
-      for (const [sz, name] of iconsetSizes) {
-        await renderSvgToPng(DESKTOP_ICON_SVG, sz, path.join(iconsetDir, name));
+      const frames = [];
+      for (const [type, sz] of icnsSizes) {
+        const file = path.join(iconsetTmp, `${type}.png`);
+        await renderSvgToPng(canonicalSvg, sz, file);
+        frames.push({ type, buffer: await readFile(file) });
       }
-      try {
-        await execFileAsync('iconutil', [
-          '-c',
-          'icns',
-          iconsetDir,
-          '-o',
-          path.join(DESKTOP_BUILD_DIR, 'icon.icns'),
-        ]);
-      } catch (err) {
-        console.warn('iconutil skipped:', err?.message || err);
-      } finally {
-        await rm(iconsetTmp, { recursive: true, force: true });
-      }
+      await writeFile(path.join(DESKTOP_BUILD_DIR, 'icon.icns'), packPngIcns(frames));
+    } finally {
+      await rm(iconsetTmp, { recursive: true, force: true });
     }
 
     // Render 1200x630 OG images (zh-CN + en-US)
@@ -464,15 +464,16 @@ async function main() {
       'image/png',
     );
 
+    const ogMarkSvg = canonicalSvg.replace('<svg ', '<svg width="40" height="40" ');
     await page.setViewport({ width: 1200, height: 630, deviceScaleFactor: 1 });
     await page.setContent(
-      buildOgHtml({ locale: 'zh', canvasPreviewUri, neonThumbUri, changanThumbUri }),
+      buildOgHtml({ locale: 'zh', canvasPreviewUri, neonThumbUri, changanThumbUri, ogMarkSvg }),
       { waitUntil: 'load' },
     );
     await page.screenshot({ path: path.join(PUBLIC_DIR, 'og-image.png') });
 
     await page.setContent(
-      buildOgHtml({ locale: 'en', canvasPreviewUri, neonThumbUri, changanThumbUri }),
+      buildOgHtml({ locale: 'en', canvasPreviewUri, neonThumbUri, changanThumbUri, ogMarkSvg }),
       { waitUntil: 'load' },
     );
     await page.screenshot({ path: path.join(PUBLIC_DIR, 'og-image-en.png') });
