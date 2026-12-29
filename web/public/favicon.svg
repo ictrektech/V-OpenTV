@@ -1,1 +1,33 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-16 -16 323 323"><style>:root{color:#202020}@media(prefers-color-scheme:dark){:root{color:#f2f2f2}}</style><path fill-rule="evenodd" clip-rule="evenodd" d="M145.5 0C225.857 0 291 65.1426 291 145.5C291 225.857 225.857 291 145.5 291H19.3581C8.64385 291 0.000681982 282.358 0.000616442 271.644C0.000417939 239.193 1.50624e-09 174.523 0 145.5C0 65.1426 65.1426 5.2069e-06 145.5 0ZM145.501 29.1004C81.2147 29.1004 29.1004 81.2147 29.1004 145.501C29.1005 209.786 81.2147 261.9 145.501 261.9C209.786 261.9 261.9 209.786 261.9 145.501C261.9 81.2147 209.786 29.1004 145.501 29.1004Z" fill="currentColor"/><path d="M116.4 92L199.6 139.5Q210 145.5 199.6 151.5L116.4 199Q106 205 106 193V98Q106 86 116.4 92Z" fill="currentColor"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#60CFFF"/>
+      <stop offset="0.42" stop-color="#269AFF"/>
+      <stop offset="0.78" stop-color="#106EF2"/>
+      <stop offset="1" stop-color="#0740C8"/>
+    </linearGradient>
+    <radialGradient id="sheen" cx="0.26" cy="0.1" r="0.82">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.42"/>
+      <stop offset="0.55" stop-color="#FFFFFF" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.06"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+  </defs>
+  <rect width="256" height="256" rx="58" fill="url(#bg)"/>
+  <rect width="256" height="256" rx="58" fill="url(#sheen)"/>
+  <path d="M0 0H256V102C256 102 192 132 128 132C64 132 0 102 0 102Z" fill="url(#gloss)"/>
+  <ellipse cx="128" cy="-16" rx="108" ry="52" fill="#FFFFFF" opacity="0.18"/>
+  <rect x="1.5" y="1.5" width="253" height="253" rx="56.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="3"/>
+  <g filter="url(#soft)" transform="translate(0 4)" opacity="0.38">
+    <rect x="60" y="74" width="136" height="106" rx="26" fill="none" stroke="#08286A" stroke-width="16"/>
+    <path d="M108 104L166 131L108 158Z" fill="#08286A"/>
+  </g>
+  <rect x="60" y="74" width="136" height="106" rx="26" fill="none" stroke="#FFFFFF" stroke-width="16"/>
+  <path d="M108 104L166 131L108 158Z" fill="#FFFFFF"/>
+</svg>
