@@ -87,10 +87,14 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
-          gh release create "$RELEASE_TAG" "ictrek.app/dist/v_opentv_${VERSION}_pull.tar" \
-            --verify-tag --latest \
-            --title "v_opentv ${VERSION}" \
-            --notes-file release-notes.md
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "ictrek.app/dist/v_opentv_${VERSION}_pull.tar" --clobber
+          else
+            gh release create "$RELEASE_TAG" "ictrek.app/dist/v_opentv_${VERSION}_pull.tar" \
+              --verify-tag --latest \
+              --title "v_opentv ${VERSION}" \
+              --notes-file release-notes.md
+          fi
 
       - name: Open VOS App Store SSH tunnel
         env:
@@ -103,11 +107,20 @@ jobs:
           set -euo pipefail
           version="${RELEASE_TAG#vos-v-opentv-v}"
           package="ictrek.app/dist/v_opentv_${version}_pull.tar"
-          publish_response="$(curl -kfsS -F "package=@${package}" -F "force=true" -F "channel=stable" "http://127.0.0.1:18899/api/appstore/apps")" \
-            || publish_response="$(curl -kfsS -F "package=@${package}" -F "force=true" "http://127.0.0.1:18899/api/appstore/apps")"
-          RESPONSE="$publish_response" python3 - <<'PY'
+          echo "Tunnel /api/health probe:"
+          curl -sS -m 10 -D - "http://127.0.0.1:18899/api/health" | head -c 500 || true
+          echo
+          code="$(curl -sS -m 300 -o publish-response.json -w '%{http_code}' -F "package=@${package}" -F "force=true" -F "channel=stable" "http://127.0.0.1:18899/api/appstore/apps")"
+          echo "Publish HTTP status: ${code}"
+          head -c 2000 publish-response.json || true
+          echo
+          CODE="$code" python3 - <<'PY'
           import json, os
-          payload = json.loads(os.environ["RESPONSE"])
+          code = int(os.environ["CODE"])
+          raw = open("publish-response.json", encoding="utf-8", errors="replace").read()
+          if not (200 <= code < 300):
+              raise SystemExit(f"App Store publish failed with HTTP {code}")
+          payload = json.loads(raw)
           if payload.get("code") != 0:
               raise SystemExit(f"App Store publish failed: {payload}")
           data = payload.get("data") or {}
