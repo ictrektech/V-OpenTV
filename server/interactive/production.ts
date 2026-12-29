@@ -5,6 +5,7 @@ import { lstat, mkdtemp, readFile, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { buildAssetUrl, isSafeRelativeAssetPath, localAssetLocation } from '../../shared/asset-urls.ts';
+import { publicApiPrefix } from '../public-base.ts';
 import {
   applyMediaSwap, fixOutOfBoundsEvents, getIncomingParentNodeIds, getStoryNodeProductionStage, getTopologicalStoryNodeOrder,
 } from '../../shared/interactive-engine.ts';
@@ -175,8 +176,8 @@ async function bindOutput(ctx: StoryContext, node: StoryNode, output: Output) {
     posterPath = await videoPoster(ctx, node, file, assetPath);
   }
   const swapped = applyMediaSwap(ctx.story, node.id, {
-    kind, assetPath, url: output.url ?? buildAssetUrl(projectId, assetPath), durationMs,
-    posterPath, posterUrl: posterPath ? buildAssetUrl(projectId, posterPath) : undefined,
+    kind, assetPath, url: output.url ?? buildAssetUrl(projectId, assetPath, publicApiPrefix()), durationMs,
+    posterPath, posterUrl: posterPath ? buildAssetUrl(projectId, posterPath, publicApiPrefix()) : undefined,
     sourceCanvasId, sourceCanvasNodeId, sourceShotId, audioPath, audioUrl,
   });
   const story = kind === 'video' ? fixOutOfBoundsEvents(swapped.story, node.id).story : swapped.story;
@@ -336,7 +337,7 @@ export async function linkStoryNodeToCanvas(
     const { rootDir } = await store.getProject(projectId);
     const asset = (await store.readAssetIndex(rootDir))[assetPath];
     data.inputAssets = [{
-      id: asset?.id ?? `asset-${safeStem(assetPath)}`, relativePath: assetPath, url: buildAssetUrl(projectId, assetPath),
+      id: asset?.id ?? `asset-${safeStem(assetPath)}`, relativePath: assetPath, url: buildAssetUrl(projectId, assetPath, publicApiPrefix()),
       kind: 'image', role: nodeType === 'video' ? 'first_frame' : 'reference',
       name: asset?.name ?? path.basename(assetPath), createdAt: asset?.createdAt ?? story.createdAt,
     }];

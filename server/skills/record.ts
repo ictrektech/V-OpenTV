@@ -2,7 +2,7 @@ import { installationState } from './installation.ts';
 import { lstat } from 'node:fs/promises';
 import { inspectSkillTarget } from '../mcp/skill-target.ts';
 import { OPENTV_INSTALLER_OWNER } from '../mcp/hosts.ts';
-import { standaloneApiPrefix } from '../../shared/api-prefix.ts';
+import { publicApiPrefix } from '../public-base.ts';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import {
@@ -29,7 +29,7 @@ export async function skillRecord(
   const coverFile = coverPath ? entry.files.find((f) => f.path === coverPath) : undefined;
   const coverUrl =
     coverPath && coverFile
-      ? `${standaloneApiPrefix}/skills/${encodeURIComponent(entry.id)}/asset?path=${encodeURIComponent(coverPath)}&v=${coverFile.sha256.slice(0, 12)}`
+      ? `${publicApiPrefix()}/skills/${encodeURIComponent(entry.id)}/asset?path=${encodeURIComponent(coverPath)}&v=${coverFile.sha256.slice(0, 12)}`
       : undefined;
 
   const record: SkillRecord = {

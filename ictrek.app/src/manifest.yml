@@ -1,0 +1,72 @@
+id: com.ictrek.v-opentv
+name:
+  zh-CN: V-OpenTV
+  en: V-OpenTV
+  zh-TW: V-OpenTV
+description:
+  zh-CN: V-OpenTV（OpenTV）开源 AI 短剧、漫剧与无限画布视频创作工作站，支持 VOS 登录与按用户数据隔离。
+  en: V-OpenTV (OpenTV) open-source AI short-drama, motion-comic and infinite-canvas video studio with VOS sign-in and per-user data isolation.
+  zh-TW: V-OpenTV（OpenTV）開源 AI 短劇、漫劇與無限畫布影片創作工作站，支援 VOS 登入與按使用者資料隔離。
+version: __APP_VERSION__
+author: ictrek
+category: [media, ai]
+icon: icon.png
+arch: [amd64, arm64]
+require-profiles: true
+
+frontend:
+  enabled: true
+  basePath: /app/com.ictrek.v-opentv
+
+# VOS 1.1+ 向同源 iframe 注入 window.vos_platform.api.v1000.oauth2；
+# 前端跑 PKCE 拿应用 access token，后端每次请求用 /v1000/oauth2/userinfo 校验。
+# 工程、资产、草稿、素材与互动故事按用户隔离。
+oauth2:
+  client:
+    id: com.ictrek.v-opentv
+    client_type: public
+    redirect_uris:
+      - https://app.vos-platform.internal/callback
+    grant_types: [authorization_code, refresh_token]
+    response_types: [code]
+    scopes: [openid, profile, email]
+    pkce_required: true
+    token_endpoint_auth_method: none
+    access_token_ttl: 3600
+    refresh_token_ttl: 1209600
+
+platform:
+  version: '>=3.0.0'
+
+profiles:
+  - name: amd-cpu
+    title:
+      zh-CN: AMD64（x86-64）
+      en: AMD64 (x86-64)
+      zh-TW: AMD64（x86-64）
+    description:
+      zh-CN: 适用于 AMD64（x86-64）设备。
+      en: For AMD64 (x86-64) devices.
+      zh-TW: 適用於 AMD64（x86-64）裝置。
+    caps:
+      arch: amd64
+    conflicts: [arm-cpu]
+  - name: arm-cpu
+    title:
+      zh-CN: ARM64（64 位 ARM）
+      en: ARM64 (64-bit ARM)
+      zh-TW: ARM64（64 位元 ARM）
+    description:
+      zh-CN: 适用于 ARM64（64 位 ARM）设备。
+      en: For ARM64 (64-bit ARM) devices.
+      zh-TW: 適用於 ARM64（64 位元 ARM）裝置。
+    caps:
+      arch: arm64
+    conflicts: [amd-cpu]
+
+storage:
+  directories:
+    - path: data
+      uid: 0
+      gid: 0
+      mode: '0700'

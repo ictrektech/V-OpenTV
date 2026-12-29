@@ -1,4 +1,4 @@
-import { inLibrary, mkdir, rmdir, rm, writeFile, mkdtemp, readdir, readFile, stat } from '../projects/project-files.ts';
+import { inLibrary, mkdir, rmdir, rm, writeFile, mkdtemp, readdir, readFile, stat } from '../projects/project-files.ts'; import { publicApiUrl } from '../public-base.ts';
 import { checkSessionProvider, NATIVE_AGENT_ID, SessionProviderMismatchError, textProviderId } from './session-provider.ts';
 import { DirectorFunding, onCloudShortfall, prepareFirstTurn } from './director-funding.ts';
 import { isExcerptTextFile, isCodexLocalImageFile, sliceUtf8Bytes } from './attachment-excerpts.ts';
@@ -2669,7 +2669,7 @@ ${choiceHint}
             const rel = decodeURIComponent(item.slice(idx + 5).split('&')[0]);
             return path.join(projectDir, 'assets', rel);
           }
-          if (item.startsWith('/api/projects/') && item.includes('/assets/')) {
+          if (item.includes('/api/projects/') && item.includes('/assets/')) {
             const rel = item.split('/assets/')[1];
             if (rel) return path.join(projectDir, 'assets', decodeURIComponent(rel));
           }
@@ -2728,7 +2728,7 @@ ${choiceHint}
         const rel = `videos/${filename}`;
         return {
           result: {
-            url: `/api/projects/${encodeURIComponent(projectId)}/assets/file?path=${encodeURIComponent(rel)}`,
+            url: publicApiUrl(`/api/projects/${encodeURIComponent(projectId)}/assets/file?path=${encodeURIComponent(rel)}`),
             relativePath: `assets/${rel}`,
           },
           fileOps: [{ action: 'create', path: `assets/${rel}` }],

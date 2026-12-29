@@ -16,6 +16,24 @@
   ],
   "overrides": [
     {
+      "files": ["server/vos-env.ts"],
+      "rules": {
+        "od/no-process-env": "off"
+      }
+    },
+    {
+      "files": ["server/vos-auth.ts"],
+      "rules": {
+        "od/no-raw-fetch": "off"
+      }
+    },
+    {
+      "files": ["web/src/utils/vosLocale.ts"],
+      "rules": {
+        "od/no-raw-storage": "off"
+      }
+    },
+    {
       "files": ["web/src/api/client.ts"],
       "rules": {
         "od/no-raw-fetch": "off",

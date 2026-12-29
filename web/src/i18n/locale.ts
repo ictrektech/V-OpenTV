@@ -7,7 +7,14 @@ export function matchLanguage(tag?: string | null): Locale | undefined {
   return locales.find(locale => locale.split('-')[0] === base);
 }
 
+let systemLocaleOverride: (() => Locale | null) | null = null;
+export function setSystemLocaleOverride(provider: (() => Locale | null) | null): void {
+  systemLocaleOverride = provider;
+}
+
 export function systemLocale(): Locale {
+  const hosted = systemLocaleOverride?.();
+  if (hosted) return hosted;
   if (typeof navigator === 'undefined') return 'en-US';
   for (const tag of [...(navigator.languages ?? []), navigator.language]) {
     const locale = matchLanguage(tag);

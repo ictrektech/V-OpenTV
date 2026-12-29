@@ -7,6 +7,7 @@ import { useRouteError } from 'react-router';
 import { recordClientDiagnosticError } from '../../diagnostics/clientDiagnostics';
 import { useAppStore } from '../../store/useAppStore';
 import { isChunkLoadError } from '../../utils/lazyWithRetry';
+import { withBasePath } from '../../utils/basePath';
 
 export function RootRouteErrorBoundary() {
   const error = useRouteError();
@@ -65,7 +66,7 @@ export function RootRouteErrorBoundary() {
             type="button"
             variant="ghost"
             size="lg"
-            onClick={() => window.location.assign('/')}
+            onClick={() => window.location.assign(withBasePath('/'))}
           >
             <RiHome4Line size={13} aria-hidden="true" />
             <span>{isZh ? '返回首页' : 'Back to Home'}</span>

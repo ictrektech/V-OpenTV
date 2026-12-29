@@ -16,6 +16,8 @@ import {
   withLegacyDraftFallback,
 } from '../../../shared/adapt-draft-meta.ts';
 import { ApiError, apiRequest } from './client';
+import { apiFetch, apiUrl } from './transport';
+import { getVOSAccessToken } from '../utils/vosAuth.ts';
 import { detectClientSurface, getTrackingRequestHeaders, shouldSuppressServerTracking } from '../tracking/tracert';
 
 export interface AnalyzeReferenceOptions {
@@ -153,7 +155,7 @@ function remakeTrackingHeaders(): Record<string, string> {
 }
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
+  const res = await apiFetch(url, {
     ...init,
     headers: {
       ...(init?.body instanceof FormData || !init?.body ? {} : { 'Content-Type': 'application/json' }),
@@ -171,10 +173,13 @@ function postJson<T>(url: string, body: unknown, method: 'POST' | 'PATCH' = 'POS
 }
 
 /** fetch() cannot report request-body progress, so large video uploads go through XHR. */
-function uploadForm<T>(url: string, form: FormData, onProgress?: (fraction: number) => void): Promise<T> {
+async function uploadForm<T>(url: string, form: FormData, onProgress?: (fraction: number) => void): Promise<T> {
+  const token = await getVOSAccessToken();
+  const target = apiUrl(url, { mediaToken: false });
   return new Promise<T>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open('POST', url);
+    xhr.open('POST', target);
+    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
     for (const [key, value] of Object.entries(remakeTrackingHeaders())) {
       xhr.setRequestHeader(key, value);
     }

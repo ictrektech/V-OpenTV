@@ -1,7 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import RiArchiveStackLine from 'open-design-ui/icons/archive-stack-line';
 import RiArrowLeftLine from 'open-design-ui/icons/arrow-left-line';
-import RiBankCardLine from 'open-design-ui/icons/bank-card-line';
 import { SettingsSearch } from './SettingsSearch';
 import RiComputerLine from 'open-design-ui/icons/computer-line';
 import RiEqualizerLine from 'open-design-ui/icons/equalizer-line';
@@ -14,18 +13,17 @@ import RiSearchLine from 'open-design-ui/icons/search-line';
 import RiShieldLine from 'open-design-ui/icons/shield-line';
 import RiSlideshow3Line from 'open-design-ui/icons/slideshow-3-line';
 import RiStackLine from 'open-design-ui/icons/stack-line';
-import RiUserLine from 'open-design-ui/icons/user-line';
 import { Button } from 'open-design-ui/button';
 import { Menu } from 'open-design-ui/menu';
 import { settingsNavFor } from '../../i18n/settings-nav';
 import { useAppStore, type SettingsSection } from '../../store/useAppStore';
 
-type NavGroupKey = 'personal' | 'modelsConnections' | 'preferences' | 'resources';
+type NavGroupKey = 'modelsConnections' | 'preferences' | 'resources';
 
 interface NavItemDef {
   id: SettingsSection;
   testId?: string;
-  icon: typeof RiUserLine;
+  icon: typeof RiEqualizerLine;
 }
 
 interface NavGroupDef {
@@ -34,13 +32,6 @@ interface NavGroupDef {
 }
 
 const NAV_GROUPS: NavGroupDef[] = [
-  {
-    id: 'personal',
-    items: [
-      { id: 'account', icon: RiUserLine },
-      { id: 'usage', icon: RiBankCardLine },
-    ],
-  },
   {
     id: 'modelsConnections',
     items: [

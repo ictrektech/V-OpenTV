@@ -50,7 +50,7 @@ import {
   summarizeChoiceCardSelections,
 } from '@shared/agent-utils';
 import { hasTextHistory } from '@shared/agent-session-utils';
-import { buildAssetUrl } from '@shared/asset-urls';
+import { buildAssetUrl } from '@shared/asset-urls'; import { appApiBase } from '@/utils/basePath'; import { withVosToken } from '@/utils/vosAuth';
 import { DEFAULT_MODEL_BY_MODALITY } from '@shared/model-presets';
 import { isModelAvailable } from '@shared/model-capabilities';
 import type {
@@ -2236,7 +2236,7 @@ export const AgentPanel: React.FC<{ dock: 'sidebar' | 'floating' }> = ({ dock })
               kind: att.kind,
               mimeType: att.mimeType,
               sizeBytes: att.sizeBytes,
-              previewUrl: buildAssetUrl(activeProjectId, att),
+              previewUrl: withVosToken(buildAssetUrl(activeProjectId, att, appApiBase)),
             }))}
             onPreview={(item) => openFilePreview(activeProjectId, item.id)}
             onRemove={(relPath) =>

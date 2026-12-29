@@ -1,4 +1,4 @@
-import shotNames from '@shared/shot-names.json';
+import shotNames from '@shared/shot-names.json'; import { appApiBase } from '../../utils/basePath'; import { apiFetch } from '../../api/transport';
 import { startVoiceTurn } from './voiceTurn';
 import { getVoiceStatus, transcribeVoice, type VoiceStatus } from '../../api/voice';
 import { useI18n } from '../../store/useI18n';
@@ -649,7 +649,7 @@ export function VoiceCompanion({ position, startListening, temporaryExpansion, o
           case 'os.openApp':
           case 'os.openUrl': {
             flyCursorTo(null, `破壁控电脑 → ${action.label || action.appName || action.url}`, true);
-            const res = await fetch('/api/voice-companion/system-action', {
+            const res = await apiFetch(appApiBase + '/voice-companion/system-action', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(action),
@@ -747,7 +747,7 @@ export function VoiceCompanion({ position, startListening, temporaryExpansion, o
       setEouStatus('🛠️ 捕获报错 · 正在自动诊断并尝试自愈...');
 
       try {
-        const res = await fetch('/api/voice-companion/recover', {
+        const res = await apiFetch(appApiBase + '/voice-companion/recover', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -1162,7 +1162,7 @@ export function VoiceCompanion({ position, startListening, temporaryExpansion, o
         const isUrl = /^https?:\/\//i.test(cmd.target);
         setEouStatus(`💻 打开系统${isUrl ? '网页' : '应用'}：${cmd.target}`);
         showCursor(window.innerWidth * 0.5, 48, `💻 打开 ${cmd.target}`);
-        await fetch('/api/voice-companion/system-action', {
+        await apiFetch(appApiBase + '/voice-companion/system-action', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(
@@ -1267,7 +1267,7 @@ export function VoiceCompanion({ position, startListening, temporaryExpansion, o
         let chosenNormY = hintNormY;
         let dexterMs = 0;
         try {
-          const clickRes = await fetch('/api/voice-companion/dexter-click', {
+          const clickRes = await apiFetch(appApiBase + '/voice-companion/dexter-click', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -1542,7 +1542,7 @@ export function VoiceCompanion({ position, startListening, temporaryExpansion, o
       const abortCtrl = new AbortController();
       freefallAbortRef.current = abortCtrl;
 
-      const res = await fetch('/api/voice-companion/freefall-stream', {
+      const res = await apiFetch(appApiBase + '/voice-companion/freefall-stream', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1761,7 +1761,7 @@ export function VoiceCompanion({ position, startListening, temporaryExpansion, o
         setEouStatus('断句完成 · 正在执行...');
       }
       try {
-        const res = await fetch('/api/voice-companion/turn', {
+        const res = await apiFetch(appApiBase + '/voice-companion/turn', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -2401,7 +2401,7 @@ export function VoiceCompanion({ position, startListening, temporaryExpansion, o
           const incOffsetAtCall = consumedLengthRef.current;
           const incSnapshot = unconsumed;
 
-          void fetch('/api/voice-companion/turn', {
+          void apiFetch(appApiBase + '/voice-companion/turn', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -2447,7 +2447,7 @@ export function VoiceCompanion({ position, startListening, temporaryExpansion, o
           // In Vision+Dexter mode: run dedicated 6ms LiveKit EOU probability gate first!
           if (controlModeRef.current === 'dexter') {
             try {
-              const eouRes = await fetch('/api/voice-companion/eou', {
+              const eouRes = await apiFetch(appApiBase + '/voice-companion/eou', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -2475,7 +2475,7 @@ export function VoiceCompanion({ position, startListening, temporaryExpansion, o
           const controller = new AbortController();
           specAbortRef.current = controller;
 
-          const p: Promise<TurnPlanResponse | null> = fetch('/api/voice-companion/turn', {
+          const p: Promise<TurnPlanResponse | null> = apiFetch(appApiBase + '/voice-companion/turn', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({

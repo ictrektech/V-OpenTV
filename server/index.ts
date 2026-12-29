@@ -40,7 +40,10 @@ import { registerExamplePreviews, registerProductCovers } from './example-previe
 import { createLink } from './agent-models/link.ts';
 import { agentRoutes } from './agent-models/routes.ts';
 import { createAgentService } from './agent-models/service.ts';
-import { mcpArgs, REPO_ROOT } from './paths.ts';
+import { mcpArgs, REPO_ROOT } from './paths.ts'; import { bindHostOverride, vosModeEnabled, vosUserinfoUrl } from './vos-env.ts'; import { setupVosAuth } from './vos-server.ts';
+import { currentVosToken } from './vos-auth.ts';
+import { detectViviAgents } from './vos-agents.ts';
+import { publicBasePath } from './public-base.ts';
 import { Hono, type Context } from 'hono';
 import { basePath } from 'hono/route';
 import { bodyLimit } from 'hono/body-limit';
@@ -221,7 +224,7 @@ export interface ServerOptions {
   // hides private libraries, including unowned standalone data.
   getUserDataScope?: (request: Request) => UserDataScope | undefined;
   port?: number;
-  host?: string;
+  host?: string; vosMode?: boolean; vosAuth?: { userinfoUrl?: string; fetch?: import('./vos-auth.ts').VosFetch; now?: () => number; cacheTtlMs?: number; timeoutMs?: number };
   projectsDir?: string;
   templatesPath?: string;
   membershipConfig?: Parameters<typeof membershipRoutes>[2];
@@ -260,9 +263,10 @@ export interface OpenTvServerHandle {
 }
 
 function resolveRequestOrigin(req: Request, fallbackUrl: string): string {
-  const host = req.headers.get('host');
+  const forwarded = req.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
+  const host = forwarded || req.headers.get('host');
   if (host) {
-    const proto = req.headers.get('x-forwarded-proto') || 'http';
+    const proto = req.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() || 'http';
     return `${proto}://${host}`;
   }
   return fallbackUrl;
@@ -295,15 +299,15 @@ export async function createServer(
   const created = boot?.begin('create');
   loadLocalEnvOnce(REPO_ROOT);
 
-  const host = options.host ?? '127.0.0.1';
+  const vosMode = options.vosMode ?? vosModeEnabled(), host = options.host ?? (bindHostOverride() || (vosMode ? '0.0.0.0' : '127.0.0.1'));
   const configuredPort =
     options.port ?? Number(process.env.OPENTV_PORT || process.env.PORT || DEFAULT_OPENTV_PORT);
   const webDistDir = path.resolve(
     options.webDistDir ?? path.join(REPO_ROOT, 'web', 'dist'),
   );
 
-  const store = new ProjectStore(options.projectsDir, { hosted: !!options.canAccessProject, settingsLocale: async () => (await providers.getUserSettings()).locale });
-  const clientProject = (project: ProjectMetadata) => studioProject(project, store.mediaBatches);
+  const store = new ProjectStore(options.projectsDir, { hosted: !!options.canAccessProject || vosMode, settingsLocale: async () => (await providers.getUserSettings()).locale });
+  const vosAuth = vosMode && !options.canAccessProject ? await setupVosAuth(store, options, vosUserinfoUrl()) : undefined; const clientProject = (project: ProjectMetadata) => studioProject(project, store.mediaBatches);
   const env = process.env;
   const desktopApp = env.OPENTV_DESKTOP_APP === '1';
   const apiToken = desktopApp ? sessionToken() : undefined;
@@ -337,7 +341,7 @@ export async function createServer(
   });
   const readPublicOrigin = () => process.env.OPENTV_PUBLIC_ORIGIN?.trim().replace(/\/+$/, '');
   const isDirectLoopback = (req: Request) => !['x-forwarded-for', 'x-forwarded-host', 'forwarded'].some((h) => req.headers.has(h));
-  const isLocalStudio = (c: Context) => !options.canAccessProject && !/^https?:\/\//i.test(readPublicOrigin() ?? '') && !!localRequestPort(c.req.raw, peerSocket(c)) && isDirectLoopback(c.req.raw);
+  const isLocalStudio = (c: Context) => !vosMode && !options.canAccessProject && !/^https?:\/\//i.test(readPublicOrigin() ?? '') && !!localRequestPort(c.req.raw, peerSocket(c)) && isDirectLoopback(c.req.raw);
 
   // Capture only the validated, consented identity at submission. A queued
   // turn may run after the user has switched accounts or left the page.
@@ -397,17 +401,17 @@ export async function createServer(
   });
 
   const app = new Hono();
-  const { server, mountStream } = await createVoiceHttpServer(app, env, !!options.canAccessProject);
+  const { server, mountStream } = await createVoiceHttpServer(app, env, !!options.canAccessProject || vosMode);
   boot?.watch(server);
   const http = httpShutdown(server);
-  app.use('*', http.guard);
+  app.use('*', http.guard); if (vosAuth) app.use('*', vosAuth.middleware());
   const children = new ChildProcessRegistry();
   app.use('*', (c, next) => children.run(() => withTraceSampling(c.req.raw.headers.get('traceparent'),
     () => !extractRequestTrackingContext(c.req.raw).dnt && tracker.isActive(), next)));
   if (apiToken) app.use(standaloneApiPrefix + '/*', apiSession(apiToken));
   if (mcpToken) app.use('/mcp', mcpSession(mcpToken));
   // Also covers /api/opentv and the independently mounted billing and remake routes.
-  app.use(standaloneApiPrefix + '/*', guardApiRequests(!!options.canAccessProject, options.trustedOrigins));
+  app.use(standaloneApiPrefix + '/*', guardApiRequests(!!options.canAccessProject, options.trustedOrigins, vosMode));
   const library = serverLibrary(store);
   app.use('*', library.guard);
   const { markPending, proxyPending } = deferDesktopNetwork(app, options.initialProxy, () => http.signal);
@@ -600,7 +604,7 @@ export async function createServer(
       start(controller) {
         const sendEvent = (evt: { type: string; [key: string]: unknown }) => {
           if (closed) return;
-          const chunk = `event: ${evt.type}\ndata: ${serializeAssets(evt, prefix)}\n\n`;
+          const chunk = `event: ${evt.type}\ndata: ${serializeAssets(evt, prefix, vosAuth?.tokenForRequest(c.req.raw))}\n\n`;
           controller.enqueue(encoder.encode(chunk));
         };
 
@@ -3197,6 +3201,17 @@ export async function createServer(
     return c.json({ ok: true });
   });
 
+  const vosMcpEndpoint = (request: Request) => {
+    const origin = resolveRequestOrigin(request, currentBaseUrl);
+    return `${origin.replace(/\/+$/, '')}${publicBasePath()}/mcp`;
+  };
+
+  api.get('/vos/agents', async (c) => {
+    if (!vosMode) return c.json({ vosMode: false, agents: [], mcpEndpoint: null });
+    const agents = await detectViviAgents(currentVosToken());
+    return c.json({ vosMode: true, agents, mcpEndpoint: vosMcpEndpoint(c.req.raw) });
+  });
+
   api.get('/mcp/config', async (c) => {
     if (shouldWriteRuntimeState) await initialPolicy;
     await (mcpToken ? startupMcpReady : waitForStartupMcpReady(startupMcpReady));
@@ -3206,6 +3221,56 @@ export async function createServer(
     const resources = await listMcpResourceCatalogAsync(skillStore);
     const baseConfig = getClientConfigs(origin, REPO_ROOT, resources, session());
     if (mcpToken) c.header('Cache-Control', 'no-store');
+    if (vosMode) {
+      const endpoint = vosMcpEndpoint(c.req.raw);
+      const agents = await detectViviAgents(currentVosToken());
+      const clients: Array<{
+        id: string; hostId?: string; name: string; format: 'json'; pathHint: string;
+        configText: string; httpConfigText: string; stdioConfigText: string; supportsOneClickSetup: boolean;
+      }> = agents.map((agent) => {
+        const configText = JSON.stringify(
+          { mcpServers: { opentv: { type: 'http', url: endpoint } } },
+          null,
+          2,
+        );
+        return {
+          id: agent.appId,
+          hostId: agent.id,
+          name: `${agent.label} (${agent.engine})`,
+          format: 'json' as const,
+          pathHint: 'MCPHub / 远程 MCP',
+          configText,
+          httpConfigText: configText,
+          stdioConfigText: configText,
+          supportsOneClickSetup: false,
+        };
+      });
+      if (clients.length === 0) {
+        const configText = JSON.stringify({ mcpServers: { opentv: { type: 'http', url: endpoint } } }, null, 2);
+        clients.push({
+          id: 'mcp-client',
+          hostId: 'mcp',
+          name: (c.req.header('accept-language') ?? '').toLowerCase().includes('zh') ? '通用 MCP 客户端' : 'Generic MCP client',
+          format: 'json' as const,
+          pathHint: 'MCPHub / 远程 MCP',
+          configText,
+          httpConfigText: configText,
+          stdioConfigText: configText,
+          supportsOneClickSetup: false,
+        });
+      }
+      return c.json({
+        ...baseConfig,
+        endpoint,
+        clients,
+        vosMode: true,
+        vosAgents: agents,
+        availableSkills: resources.map(resource => resource.name),
+        translocated: false,
+        failedHosts: [],
+        newHosts: [],
+      });
+    }
     const statusReport = await inspectMcpHostStatuses({
       ...mcpHostOptions(),
       endpoint: baseConfig.endpoint,
@@ -3540,7 +3605,7 @@ export async function createServer(
       }
       throw err;
     }
-    const localStudio = !options.canAccessProject && !hasPublicOrigin && !!localRequestPort(c.req.raw, peerSocket(c));
+    const localStudio = !vosMode && !options.canAccessProject && !hasPublicOrigin && !!localRequestPort(c.req.raw, peerSocket(c));
     const trackingConfig = tracker.getBrowserRuntimeConfig({ includeDeviceId: localStudio && isDirectLoopback(c.req.raw), request: c.req.raw });
     const dshEmbed = c.req.query('hostChrome') === '1' && localStudio;
     noStoreHtmlHeaders['Content-Security-Policy'] = rendererPolicy(

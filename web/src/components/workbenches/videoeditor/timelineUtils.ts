@@ -1,4 +1,4 @@
-import { buildAssetUrl, isExternalAssetUrl, localAssetLocation, timelineThumbnailUrl } from '../../../../../shared/asset-urls.ts';
+import { buildAssetUrl, isExternalAssetUrl, localAssetLocation, timelineThumbnailUrl } from '../../../../../shared/asset-urls.ts'; import { appApiBase } from '../../../utils/basePath.ts'; import { withVosToken } from '../../../utils/vosAuth.ts';
 import { incomingTransition, transitionDurationSec } from '../../../../../shared/editor-transition.ts';
 import { isTemplateMedia } from '../../../../../shared/media-refs.ts';
 import type {
@@ -287,7 +287,7 @@ export function buildInitialTimelineFromCanvas(
             ? node.data.durationSec
             : DEFAULT_IMAGE_DURATION_SEC);
       const durationSec = roundSec(Math.max(MIN_CLIP_DURATION_SEC, rawDuration));
-      const thumbUrl = projectId ? buildAssetUrl(projectId, asset) : asset.url;
+      const thumbUrl = projectId ? withVosToken(buildAssetUrl(projectId, asset, appApiBase)) : asset.url;
 
       clips.push({
         id: `clip-${node.id}-${clipCounter}`,
@@ -771,7 +771,7 @@ export function resolveTimelineClipMediaCandidates(
   resolveUrl: (
     projectId: string | null | undefined,
     ref: string | Pick<AssetRef, 'relativePath' | 'url' | 'sourceProjectId'>,
-  ) => string = (pid, ref) => buildAssetUrl(pid, ref),
+  ) => string = (pid, ref) => withVosToken(buildAssetUrl(pid, ref, appApiBase)),
 ): string[] {
   const assetUrl = clip.assetPath
     ? resolveUrl(projectId, {

@@ -39,7 +39,6 @@ import { trackUiClick } from '../../tracking/tracert';
 import { canOpenPricingPage, useDisplayedWallet } from '../billing/Billing';
 import { isHostChromeMode } from '../../utils/hostChrome';
 import { formatUsd, formatWorkspaceScope } from '../../utils/accountBilling';
-import { CommunityChat } from '../common/CommunityChat';
 import { LazyBoundary } from '../common/RouteBoundary';
 import { LazyStyle } from '../common/LazyStyle';
 import homeToastCss from '@/components/home/homeToastStyles';
@@ -216,55 +215,6 @@ export function HomeShell({ hostChrome: hostChromeProp }: { hostChrome?: boolean
         </div>
 
         <div className="otv-sidebar-footer" style={{ position: 'relative' }}>
-          {(!standalone || pricing) && (showWallet ? (
-            <NavLink
-              to={homeTabToPath('pricing')}
-              className={({ isActive }) => `otv-nav-item ${isActive ? 'active' : ''}`}
-              data-testid="nav-pricing"
-              onClick={() => openPricingPage('sidebar_pricing', true)}
-            >
-              <RiPriceTag3Line size={15} />
-              <span>{pricingLabel}</span>
-            </NavLink>
-          ) : (
-            <Button
-              type="button"
-              variant="plain"
-              className="otv-nav-item otv-nav-item--member"
-              disabled={!pricing}
-              title={pricing ? undefined : t.app.hostBillingUnavailable}
-              data-testid="sidebar-pricing-btn"
-              onClick={() => {
-                trackUiClick('sidebar', 'open_pricing', { hook_id: 'sidebar_pricing' });
-                openModal('pricing', undefined, 'sidebar_pricing');
-              }}
-            >
-              <span className="otv-nav-item--member-left">
-                <RiVipDiamondLine size={15} />
-                <span>{t.app.memberCenter}</span>
-              </span>
-              {!accountPlan && standalone && (
-                <span className="otv-member-micro-pill">{accountStatus?.signedIn ? 'CLOUD' : '1/10'}</span>
-              )}
-            </Button>
-          ))}
-
-          {!accountStatus?.signedIn && (
-            <LoginButton
-              type="button"
-              variant="primary"
-              size="md"
-              style={{ width: '100%', justifyContent: 'center', marginTop: 'var(--od-space-4)' }}
-              icon={<RiLoginBoxLine size={13} aria-hidden="true" />}
-              disabled={!accountAction}
-              title={accountAction ? undefined : t.app.hostSignInUnavailable}
-              data-testid="sidebar-quick-signin-btn"
-              onClick={() => void loginOpenDesign({ hookId: 'sidebar_signin' })}
-            >
-              <span>{t.app.signIn}</span>
-            </LoginButton>
-          )}
-
           <Divider hairline="subtle" className="my-1.5 otv-sidebar-divider" />
 
           <Popover
@@ -310,27 +260,6 @@ export function HomeShell({ hostChrome: hostChromeProp }: { hostChrome?: boolean
               positionerClassName="otv-od-positioner"
               className="otv-user-popover"
             >
-              {accountStatus?.signedIn && (
-                <>
-                  <div className="otv-user-pref-row">
-                    <span className="otv-user-pref-title">
-                      <RiCloudLine size={14} aria-hidden="true" />
-                      {scope.isTeam
-                        ? <span className="otv-user-workspace" title={scope.displayName}>{isZh ? '团队' : 'Team'} · {scope.displayName}</span>
-                        : 'OpenDesign Cloud'}
-                    </span>
-                  </div>
-                  {showWallet && (
-                    <dl className="otv-user-balances">
-                      <dt>{t.app.cloudBalanceLabel}</dt>
-                      <dd data-testid="account-cloud-balance">{formatUsd(accountStatus.billing?.balanceUsd)}</dd>
-                      <dt>{t.app.apiBalanceLabel}</dt>
-                      <dd data-testid="account-api-balance">{wallet ? formatUsd(wallet.balanceCents / 100, 2) : '—'}</dd>
-                    </dl>
-                  )}
-                  <Divider hairline="subtle" />
-                </>
-              )}
               <div className="otv-user-pref-row">
                 <span className="otv-user-pref-title">
                   <RiPaletteLine size={14} aria-hidden="true" />
@@ -387,23 +316,6 @@ export function HomeShell({ hostChrome: hostChromeProp }: { hostChrome?: boolean
 
               <Divider hairline="subtle" />
 
-              {pricing && (
-                <Button
-                  type="button"
-                  variant="plain"
-                  className="otv-nav-item"
-                  data-testid="sidebar-membership-btn"
-                  onClick={() => {
-                    setShowUserMenu(false);
-                    if (showWallet) return openPricingPage('sidebar_pricing');
-                    trackUiClick('sidebar', 'open_pricing', { hook_id: 'sidebar_pricing' });
-                    openModal('pricing', undefined, 'sidebar_pricing');
-                  }}
-                >
-                  <RiVipDiamondLine size={14} style={{ color: 'var(--otv-member-ink)' }} aria-hidden="true" />
-                  <span>{pricingLabel}</span>
-                </Button>
-              )}
               <Button
                 type="button"
                 variant="plain"
@@ -447,34 +359,6 @@ export function HomeShell({ hostChrome: hostChromeProp }: { hostChrome?: boolean
                 <span>{t.app.feedback}</span>
               </Button>
               <Divider hairline="subtle" />
-              {accountAction && (accountStatus?.signedIn ? (
-                <Button
-                  type="button"
-                  variant="plain"
-                  className="otv-nav-item"
-                  onClick={() => {
-                    setShowUserMenu(false);
-                    void logoutOpenDesign();
-                  }}
-                >
-                  <RiLogoutBoxRLine size={14} aria-hidden="true" />
-                  <span>{t.app.signOut}</span>
-                </Button>
-              ) : (
-                <LoginButton
-                  type="button"
-                  variant="plain"
-                  data-testid="sidebar-menu-signin-btn"
-                  className="otv-nav-item"
-                  onClick={() => {
-                    setShowUserMenu(false);
-                    void loginOpenDesign({ hookId: 'sidebar_signin' });
-                  }}
-                >
-                  <RiLoginBoxLine size={14} aria-hidden="true" />
-                  <span>{t.app.signIn}</span>
-                </LoginButton>
-              ))}
             </PopoverContent>
           </Popover>
         </div>
@@ -487,11 +371,6 @@ export function HomeShell({ hostChrome: hostChromeProp }: { hostChrome?: boolean
         style={hostChrome ? { padding: 'var(--od-space-16) var(--od-space-20)' } : undefined}
       >
         <div className="otv-home-container">
-          {hostChrome && matchedTab === 'home' && (
-            <div style={{ alignSelf: 'flex-end' }}>
-              <CommunityChat header />
-            </div>
-          )}
           {hostChrome && (matchedTab === 'academy' || matchedTab === 'featured' || matchedTab === 'challenge') && (
             <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--od-space-6)', marginBottom: 'var(--od-space-14)' }}>
               {communityNav.map((item) => {
@@ -518,9 +397,6 @@ export function HomeShell({ hostChrome: hostChromeProp }: { hostChrome?: boolean
                   </Button>
                 );
               })}
-              <div style={{ marginInlineStart: 'auto' }}>
-                <CommunityChat header />
-              </div>
             </div>
           )}
           <LazyBoundary

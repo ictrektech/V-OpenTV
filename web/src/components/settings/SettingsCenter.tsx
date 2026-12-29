@@ -1,7 +1,6 @@
 import { LibrarySettings } from './LibrarySettings';
 import { LoginButton } from '../common/LoginButton';
 import { mcpConfigPreview } from '../../utils/mcpConfigPreview';
-import { OPENTV_GITHUB_REPOSITORY } from '../../utils/githubRepository';
 import { BRAND } from '@shared/brand';
 import { TelemetrySettings } from './TelemetrySettings';
 import { UpdateStatusLine } from '../updates/UpdateStatusLine';
@@ -10,7 +9,6 @@ import { BUILD_VERSION } from '@shared/app-version';
 import { API_ENV } from '@shared/api-environment';
 import { apiEnvironment, appUpdates, diagnostics, getHost } from '../../host';
 import { desktopAppVersion } from './desktopVersion';
-import { CommunityChat } from '../common/CommunityChat';
 import { ConfirmBillingWorkspace } from '../common/ConfirmBillingWorkspace';
 import { WorkspaceBillingActions } from '../common/WorkspaceBillingActions';
 import { useScopedTimeout } from '../common/useScopedTimeout';
@@ -33,7 +31,7 @@ import { isModelAvailable } from '@shared/model-capabilities';
 import type { AspectRatio, ModelModality } from '@shared/types';
 import { api } from '../../api/client';
 import { defaultModelChoices, modelKey, pinnedKey } from '../../platform/models';
-import { showAccountAction, showPricing, planLabel, useAppStore, type ThemeMode } from '../../store/useAppStore';
+import { showAccountAction, showPricing, planLabel, useAppStore, type SettingsSection, type ThemeMode } from '../../store/useAppStore';
 import { useI18n } from '../../store/useI18n';
 import { trackUiClick } from '../../tracking/tracert';
 import { getClientDiagnosticsSnapshot } from '../../diagnostics/clientDiagnostics';
@@ -68,7 +66,11 @@ export function SettingsCenter() {
   const t = useI18n();
   const isZh = locale === 'zh-CN';
   const theme = useAppStore((s) => s.theme);
-  const section = useAppStore(s => s.settingsSection === 'openskydive' && s.runtimeConfig.killSwitches?.openSkydive === false ? 'account' : s.settingsSection);
+  const section = useAppStore(s => {
+    const current = s.settingsSection;
+    if (current === 'account' || current === 'usage') return 'providers';
+    return current === 'openskydive' && s.runtimeConfig.killSwitches?.openSkydive === false ? 'providers' : current;
+  }) as SettingsSection;
   const setSettingsSection = useAppStore((s) => s.setSettingsSection);
   const closeSettings = useAppStore((s) => s.closeSettings);
 
@@ -1457,34 +1459,6 @@ export function SettingsCenter() {
             </div>
 
             <div className="otv-sc-card">
-              {[
-                {
-                  href: `${OPENTV_GITHUB_REPOSITORY}#readme`,
-                  label: isZh ? `${BRAND.displayName} 使用指南与案例` : `${BRAND.displayName} Guide & Examples`,
-                  description: isZh ? '了解短剧/漫剧无限画布管线、1/10 成本模型选型与 MCP 接入方式' : 'Learn infinite-canvas drama pipelines, 1/10th-cost model routing, and MCP setup.',
-                },
-                {
-                  href: `${OPENTV_GITHUB_REPOSITORY}/issues`,
-                  label: isZh ? '提交 Issue / 反馈建议' : 'Report an issue',
-                  description: isZh ? '在 GitHub 上提交 Bug 报告或新模型适配需求' : 'File a bug report or request new multimodal model integrations on GitHub.',
-                },
-              ].map(({ href, label, description }) => (
-                <a key={href} href={href} target="_blank" rel="noreferrer"
-                  className="otv-sc-row"
-                  style={{ textDecoration: 'none', color: 'inherit' }}
-                >
-                  <div className="otv-sc-row-info">
-                    <div className="otv-sc-row-label">{label}</div>
-                    <div className="otv-sc-row-desc">{description}</div>
-                  </div>
-                  <RiArrowRightUpLine size={15} color="var(--otv-text-3)" />
-                </a>
-              ))}
-              <div className="otv-sc-row">
-                <span className="otv-sc-row-label">{t.app.community}</span>
-                <CommunityChat />
-              </div>
-
               {host.surface === 'desktop' && host.available(diagnostics) && (
                 <div className="otv-sc-row">
                   <div className="otv-sc-row-info">

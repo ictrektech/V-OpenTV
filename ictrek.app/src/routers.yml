@@ -1,0 +1,13 @@
+router-type: flatten
+routers:
+  - id: v-opentv
+    kind: page
+    title:
+      zh-CN: V-OpenTV
+      en: V-OpenTV
+      zh-TW: V-OpenTV
+    order: 230
+    iframe-src: "/app/com.ictrek.v-opentv/?v=__APP_VERSION__&hostChrome=0"
+    keep-alive: true
+    entry-point: true
+    embed: true

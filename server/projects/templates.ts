@@ -24,8 +24,8 @@ import { storedNodes } from './asset-paths.ts';
 import { importCanvasFromZip, importProjectZip } from './archive.ts';
 import { PrismTemplateCatalog, type PrismTemplateCatalogOptions, type PrismTemplateCatalogStatus } from './prism-templates.ts';
 import { ProjectStore, writeJsonAtomic } from './store.ts';
+import { vosScopedPath } from '../vos-auth.ts';
 import { createInteractivePrismCatalog, listInteractiveWorkflowTemplates, listInteractiveWorkflowTemplatesWithStatus, localizeWorkflowTemplate } from './templates-interactive.ts';
-
 export const BUILTIN_WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
   {
     id: 'tpl-short-drama-9x16',
@@ -509,13 +509,13 @@ export interface ListTemplatesOptions {
 }
 
 export class TemplateStore {
-  readonly templatesPath: string;
+  private readonly baseTemplatesPath: string;
+  get templatesPath(): string { return vosScopedPath(this.baseTemplatesPath); }
   readonly prismCatalog: PrismTemplateCatalog;
   readonly interactivePrismCatalog: PrismTemplateCatalog | null;
   private readonly syncErrorContext = new AsyncLocalStorage<{ syncError: string | null }>();
-
   constructor(templatesPath?: string, prismCatalog?: PrismTemplateCatalog | PrismTemplateCatalogOptions, interactivePrismCatalog?: PrismTemplateCatalog | PrismTemplateCatalogOptions) {
-    this.templatesPath = path.resolve(templatesPath ?? getTemplatesFilePath());
+    this.baseTemplatesPath = path.resolve(templatesPath ?? getTemplatesFilePath());
     this.prismCatalog = prismCatalog instanceof PrismTemplateCatalog ? prismCatalog : new PrismTemplateCatalog(prismCatalog);
     this.interactivePrismCatalog = createInteractivePrismCatalog(this.prismCatalog, interactivePrismCatalog);
   }

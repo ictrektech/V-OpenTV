@@ -41,7 +41,8 @@ export function rendererPolicy(
     "media-src 'self' blob: data: https:",
     "connect-src 'self' blob: data: " + [...connections].join(' '),
     "worker-src 'self' blob:",
-    "object-src 'none'", "frame-src 'none'", "frame-ancestors " + (dshEmbed ? dshFrameAncestors(env) : "'none'"),
+    "object-src 'none'", "frame-src 'none'",
+    "frame-ancestors " + (dshEmbed ? dshFrameAncestors(env) : env.VOS_MODE === 'true' ? "'self'" : "'none'"),
     "base-uri 'none'", "form-action 'self'",
   ].join('; ');
 }

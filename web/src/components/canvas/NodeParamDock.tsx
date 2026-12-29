@@ -12,7 +12,7 @@ import { LoginButton } from '../common/LoginButton';
 import { alternativeModelPatch } from '../../../../shared/model-alternatives.ts';
 import { MediaThumbnail } from '@/components/common/MediaThumbnail';
 import { PortalContainer } from '../../productRoot';
-import { isArkVideoModel } from '@shared/compatible-provider';
+import { isArkVideoModel } from '@shared/compatible-provider'; import { withBasePath } from '@/utils/basePath';
 import { useNodeRunAvailability } from './useMissingAccountModel';
 import { resolveMappedOpenDesignModel, shouldShowCatalogErrorNotice } from './nodeModelAvailability';
 import React, { use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
@@ -620,7 +620,7 @@ const Stage3DParamDock: React.FC<NodeParamDockProps> = ({
       if (isHostChromeMode() && typeof window !== 'undefined' && window.parent && window.parent !== window) {
         // The embedded chat accepts plain Markdown only. Keep the exact target in the canvas link.
         const path = buildWorkspacePath(activeProjectId, 'canvas', activeCanvasId);
-        const target = `${window.location.origin}${path}#node=${encodeURIComponent(node.id)}`;
+        const target = `${window.location.origin}${withBasePath(path)}#node=${encodeURIComponent(node.id)}`;
         window.parent.postMessage(
           {
             source: 'opentv-studio',

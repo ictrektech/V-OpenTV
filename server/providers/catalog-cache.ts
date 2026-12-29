@@ -20,6 +20,15 @@ type CatalogEntry = {
   pending: number;
 };
 
+export function catalogCacheFor(caches: Map<string, CatalogCache>, key: string): CatalogCache {
+  let cache = caches.get(key);
+  if (!cache) {
+    cache = new CatalogCache();
+    caches.set(key, cache);
+  }
+  return cache;
+}
+
 export class CatalogCache {
   private readonly entries = new Map<string, CatalogEntry>();
   private readonly refreshing = new Map<string, Set<CatalogEntry>>();

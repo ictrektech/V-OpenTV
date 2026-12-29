@@ -13,6 +13,7 @@ import type {
 import type { SkillImportInput } from '@shared/skill-authoring';
 import { apiRequest } from './client';
 import { apiUrl } from './transport';
+import { isAppApiPath } from '../utils/basePath';
 
 export interface SkillCatalogResponse {
   skills: SkillRecord[];
@@ -23,7 +24,7 @@ export interface SkillCatalogResponse {
 
 export function resolveSkillAssetUrl(rawUrl?: string): string | undefined {
   if (!rawUrl) return undefined;
-  if (rawUrl.startsWith('/api/')) return apiUrl(rawUrl);
+  if (isAppApiPath(rawUrl)) return apiUrl(rawUrl);
   return rawUrl;
 }
 

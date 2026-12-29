@@ -108,7 +108,9 @@ import type { LinkBilling } from '@shared/link-billing';
 import { pricingPageAreas, type OpenPricingPage } from '../tracking/pricing';
 import { api, ApiError, JobCancelledError, observeJobs, type AgentTurnInput, type HealthResponse, type McpConfigResponse } from '../api/client';
 import { homeFilePrompt } from '../i18n/home-files';
-import { matchLanguage, systemLocale, type LanguagePreference, type Locale } from '../i18n/locale';
+import { matchLanguage, setSystemLocaleOverride, systemLocale, type LanguagePreference, type Locale } from '../i18n/locale';
+import { appBasePath } from '../utils/basePath';
+import { currentVosLocale, watchVosLocale } from '../utils/vosLocale';
 import { pricingUnavailable, workspaceUnavailable } from '../i18n/pricingErrors';
 import { buildSettingsPath, buildWorkspacePath, homeTabToPath, type HomeTab, type ViewMode } from '../router/paths';
 import { navigateApp } from '../router/navigation';
@@ -190,7 +192,6 @@ export function normalizeSettingsSection(section?: string): SettingsSection {
       return 'general';
   }
 }
-
 export interface CanvasHistorySnapshot {
   groups?: CanvasDocument['groups'];
   groupEdit?: { groups: NonNullable<CanvasDocument['groups']>; moved: Pick<CanvasNode, 'id' | 'position'>[]; copy?: boolean };
@@ -198,7 +199,6 @@ export interface CanvasHistorySnapshot {
   nodes: CanvasNode[];
   edges: CanvasEdge[];
 }
-
 export function agentDraftKey(projectId?: string | null, canvasId?: string, sessionId?: string) {
   return JSON.stringify([projectId, canvasId, sessionId]);
 }
@@ -219,7 +219,6 @@ export type ModalState =
   | { kind: 'director-3d' | 'expand-image'; nodeId: string }
   | { kind: 'video-editor'; nodeId: string; initialTimeline?: CanvasNodeData['editorTimeline'] }
   | { kind: 'provider-setup'; pendingAction?: ProviderSetupPendingAction };
-
 export interface RefreshTemplatesResult {
   ok: boolean;
   count: number;
@@ -228,7 +227,6 @@ export interface RefreshTemplatesResult {
   stale?: boolean;
   aborted?: boolean;
 }
-
 export interface ToastItem {
   id: string;
   kind: 'info' | 'success' | 'warning' | 'error';
@@ -237,7 +235,6 @@ export interface ToastItem {
 }
 
 export { linkBilling };
-
 export function showsBillingCard(state: AppState, projectId: string, sessionId: string): boolean {
   if (state.route !== 'workspace' || state.activeProjectId !== projectId || !state.activeCanvasId
     || state.agentDock === 'closed' || isHostChromeMode()) return false;
@@ -672,7 +669,6 @@ function makeDefaultNodeData(
         audio: 'Audio & TTS',
         stage3d: '3D Director Stage',
       };
-
   const base: CanvasNodeData = {
     label: labels[nodeType],
     nodeType,
@@ -684,7 +680,6 @@ function makeDefaultNodeData(
           resolution: nodeType === 'image' ? '1K' : '720p',
         }),
   };
-
   const atlasHasKey = providers.some(
     (p) => p.kind === 'atlascloud' && p.enabled && Boolean(p.hasApiKey || p.apiKey?.trim()),
   );
@@ -1218,6 +1213,15 @@ export function initializeStore(preferences: Preferences, host?: StoreHost) {
   };
 }
 
+function hasExplicitLocalePreference(preferences: Preferences): boolean {
+  let queryLang: string | null = null;
+  try {
+    queryLang = new URLSearchParams(window.location.search).get('lang');
+  } catch {
+    // fail-open: malformed query string means no query locale override.
+  }
+  return Boolean(queryLang || preferences.get(STORAGE_LOCALE));
+}
 function createAppStore(
   preferences: Preferences,
   signal: AbortSignal,
@@ -1697,11 +1701,14 @@ function createAppStore(
     for (const timer of toastTimers.values()) window.clearTimeout(timer);
   }, { once: true });
 
-  const initialLanguage = host
+  const vosLocaleMode = appBasePath !== '';
+  let followVosLocale = vosLocaleMode && !hasExplicitLocalePreference(preferences);
+  let initialLanguage = host
     ? productLocale(host.locale)
     : uiPrefsSync
       ? uiPrefsSync.initial.languagePreference
       : readLanguagePreference(preferences);
+  if (followVosLocale) initialLanguage = 'system';
   const store: StoreApi<AppState> = createStore<AppState>((set, get) => ({
   canvasSaves,
   requestConfirmation: createConfirmationRequest(() => store, signal),
@@ -1839,6 +1846,7 @@ function createAppStore(
             },
           });
         }
+        if (followVosLocale) get().setLocale('system', { persist: false });
         return settingsR;
       });
       if (!mountedBuild) localBootstrap = Promise.allSettled([projectsPromise, local]).then(() => undefined);
@@ -1912,6 +1920,7 @@ function createAppStore(
   },
 
   setLocale: (languagePreference, options) => {
+    followVosLocale = languagePreference === 'system';
     const locale = languagePreference === 'system' ? systemLocale() : languagePreference;
     if (host) {
       host.setLocale(locale);
@@ -3082,7 +3091,6 @@ function createAppStore(
       sourceHandle: plan.resolvedSourceHandle,
       targetHandle: plan.resolvedTargetHandle,
     };
-
     const replaceSet = new Set(plan.replaceEdgeIds);
     const baseEdges =
       replaceSet.size > 0
@@ -4442,7 +4450,6 @@ function createAppStore(
       }
       return resolveLegacyCanvasId(canvases);
     };
-
     let targetCanvasId = resolveTargetCanvas(project.canvases);
     if (!targetCanvasId) {
       try {
@@ -4726,7 +4733,6 @@ function createAppStore(
       }
       return;
     }
-
     if (event.type === 'job:progress' && event.payload?.job) {
       const job = event.payload.job as WorkflowJob;
       updateJob(job);
@@ -4745,7 +4751,6 @@ function createAppStore(
       }
       return;
     }
-
     if (
       (event.type === 'agent:delta' || event.type === 'agent:tool' || event.type === 'agent:done' || event.type === 'agent:error') &&
       event.projectId &&
@@ -4759,7 +4764,6 @@ function createAppStore(
       const errMsg = typeof event.payload?.error === 'string' ? event.payload.error : undefined;
       const billing = event.type === 'agent:error' ? parseLinkBilling(event.payload?.billing) : undefined;
       if (event.type === 'agent:error' && event.payload?.code === 'workspace_unavailable') void state.refreshAccount(true);
-
       if (billing && !blockingAgentSessions.has(event.sessionId)
         && !showsBillingCard(state, event.projectId, event.sessionId)) {
         state.pushToast(errMsg || 'Agent request failed', 'error', billing);
@@ -4773,7 +4777,6 @@ function createAppStore(
           const lastIdx = msgs.length - 1;
           if (lastIdx < 0 || msgs[lastIdx].role !== 'assistant') return sess;
           const target = { ...msgs[lastIdx] };
-
           if (event.type === 'agent:delta' && delta) {
             target.content = (target.content ?? '') + delta;
           } else if (event.type === 'agent:tool' && toolCall) {
@@ -4788,13 +4791,11 @@ function createAppStore(
             target.streaming = false;
             if (errMsg) target.content = target.content || formatUserError(errMsg, s.locale, { context: 'agent' });
           }
-
           msgs[lastIdx] = target;
           return { ...sess, messages: msgs };
         });
         return { sessions: { ...s.sessions, [event.projectId!]: updated } };
       });
-
       if (event.type === 'agent:done') {
         const sessCanvasId =
           event.canvasId?.trim() ||
@@ -4807,7 +4808,6 @@ function createAppStore(
         void state.refreshProjectAssets(event.projectId);
       }
     }
-
     if (event.type === 'agent:session' && event.projectId) {
       const deletedId = event.payload?.deleted ? (event.payload?.sessionId as string | undefined) : undefined;
       if (deletedId) {
@@ -4838,7 +4838,6 @@ function createAppStore(
         });
         return;
       }
-
       const incoming = event.payload?.session as AgentSession | undefined;
       if (!incoming) return;
       const existingPre = state.sessions[incoming.projectId]?.find((item) => item.id === incoming.id);
@@ -4853,7 +4852,6 @@ function createAppStore(
       }
       const reconciled = reconcileIncomingSession(existingPre, incoming);
       if (reconciled === existingPre) return;
-
       const incomingProj = state.projects.find((p) => p.id === incoming.projectId);
       const effectiveCanvasId =
         reconciled.canvasId?.trim() ||
@@ -4863,7 +4861,6 @@ function createAppStore(
       bumpSessionLoadSeq(`project:${incoming.projectId}`);
       const projectName = incomingProj?.name;
       const summary = summarizeAgentSession(reconciled, projectName);
-
       let applied = false;
       set((s) => {
         const currentList = s.sessions[incoming.projectId] ?? [];
@@ -4881,11 +4878,9 @@ function createAppStore(
         };
       });
       if (!applied) return;
-
       if (reconciled.state === 'failed' && reconciled.agentId !== 'opentv-native') {
         if (existingPre?.state !== 'failed') void state.refreshAgents();
       }
-
       if (reconciled.state === 'idle' || reconciled.state === 'waiting') {
         if (effectiveCanvasId) {
           refreshRemoteCanvas(reconciled.projectId, effectiveCanvasId);
@@ -4895,7 +4890,6 @@ function createAppStore(
     }
   },
 }));
-
   watchCanvasCache(store, mediaHealthSeq, signal);
   store.subscribe((state, previous) => {
     if (state.workflowErrors) {
@@ -4950,7 +4944,6 @@ function createAppStore(
     const { sendMessage } = await import('./agentSend');
     return sendMessage(turnContext, projectId, canvasId, expected, pending, draft, delivery, options, revision);
   }
-
   const workflowContext: WorkflowActionContext = {
     store,
     signal,
@@ -4967,9 +4960,16 @@ function createAppStore(
     store, get signal() { return accountLifetime.signal; }, get setupSignal() { return setupLifetime.signal; },
     pendingSelections, bumpSessionLoadSeq, staleSessionResponse, blockingAgentSessions, refreshRemoteCanvas, prepareCanvas,
   };
+  if (vosLocaleMode && typeof window !== 'undefined') {
+    setSystemLocaleOverride(() => currentVosLocale());
+    const stopVosLocale = watchVosLocale(() => {
+      if (followVosLocale) store.getState().setLocale('system', { persist: false });
+    });
+    signal.addEventListener('abort', stopVosLocale, { once: true });
+    if (followVosLocale) store.getState().setLocale('system', { persist: false });
+  }
   return Object.assign(store, { setCapabilities, agentContext, workflowContext });
 }
-
 export function previewDefaultNodeAspectRatio(
   nodeType: NodeType,
   requestedMode?: string,

@@ -13,6 +13,10 @@ export function isHostChromeMode(): boolean {
   if (typeof window === 'undefined') return false;
   try {
     const params = new URLSearchParams(window.location.search);
+    if (params.get('hostChrome') === '0') {
+      latchedHostChrome = false;
+      return false;
+    }
     if (params.get('hostChrome') === '1') {
       latchedHostChrome = true;
       return true;

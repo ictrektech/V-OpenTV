@@ -13,23 +13,35 @@ import { initializeStore, useAppStore } from './store/useAppStore';
 import { localPreferences } from './store/preferences';
 import { installVitePreloadErrorHandler } from './utils/lazyWithRetry';
 import { installGlobalClientDiagnostics } from './diagnostics/clientDiagnostics';
+import { ensureVOSSession } from './utils/vosAuth';
 
 installVitePreloadErrorHandler();
 installGlobalClientDiagnostics();
-initializeStore(localPreferences());
-window.addEventListener('opentv:service-offline', () => {
-  useServiceOffline.setState(true);
-});
-window.addEventListener('opentv:service-recovered', () => {
-  useServiceOffline.setState(false);
-  void useAppStore.getState().refreshMcpConfig('recovered');
-  const { locale, pushToast } = useAppStore.getState();
-  pushToast(locale === 'zh-CN' ? '本地服务已恢复' : 'Local service restored');
-});
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-    <ConnectionStatus />
-  </StrictMode>,
-);
+async function bootstrap() {
+  // Acquire the VOS token before store initialization so the first API wave
+  // (settings/projects/providers) is authenticated instead of racing a 401.
+  await Promise.race([
+    ensureVOSSession(),
+    new Promise(resolve => setTimeout(resolve, 8_000)),
+  ]);
+  initializeStore(localPreferences());
+  window.addEventListener('opentv:service-offline', () => {
+    useServiceOffline.setState(true);
+  });
+  window.addEventListener('opentv:service-recovered', () => {
+    useServiceOffline.setState(false);
+    void useAppStore.getState().refreshMcpConfig('recovered');
+    const { locale, pushToast } = useAppStore.getState();
+    pushToast(locale === 'zh-CN' ? '本地服务已恢复' : 'Local service restored');
+  });
+
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+      <ConnectionStatus />
+    </StrictMode>,
+  );
+}
+
+void bootstrap();

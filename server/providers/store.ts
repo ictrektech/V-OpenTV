@@ -7,7 +7,7 @@ import type { NodeModelValidationContext, WorkflowVideoInput } from '../workflow
 import { isSpeechRequest } from './compatible-speech.ts';
 import { configuredModelDefaults, effectiveModelDefaults, recordModelChoices } from './model-preferences.ts';
 import { currentGeneration, generationStep } from '../generation-tracking.ts';
-import { CatalogCache, catalogFresh, type ModelCatalog } from './catalog-cache.ts';
+import { CatalogCache, catalogCacheFor, catalogFresh, type ModelCatalog } from './catalog-cache.ts';
 import type { CatalogQuery } from './catalog-query.ts';
 import { telemetryConsent } from '../../shared/telemetry-consent.ts';
 import { API_ENV, desktopEnvironment } from '../../shared/api-environment.ts';
@@ -33,6 +33,8 @@ import path from 'node:path';
 import { appendTextPath } from './text-url.ts';
 import { initializeLocale } from './initial-locale.ts';
 import { readConfigBytes, writePrivateConfig } from './private-config.ts';
+import { vosScopedPath, currentVosToken } from '../vos-auth.ts';
+import { V_SCHEDULER_PROVIDER_ID, listVSchedulerModels, vSchedulerApiBaseUrl } from './v-scheduler.ts';
 import {
   checkSavedKey, credentialWarnings, desktopSecrets, hasEncryptedKey, KeychainUnavailableError, lockedProvider,
   openProvider, sealProvider, unreadableKeyMessage, type SecretBox,
@@ -513,6 +515,23 @@ function writableProviders(cfg: OpenTvConfigFile, defaults: ProviderConfig[]): P
 
 const environmentProviderRevision = new Date().toISOString();
 
+function withVosSchedulerProvider(list: ProviderConfig[]): ProviderConfig[] {
+  const token = currentVosToken();
+  if (!token) return list;
+  const baseUrl = vSchedulerApiBaseUrl();
+  const virtual: ProviderConfig = {
+    id: V_SCHEDULER_PROVIDER_ID,
+    kind: 'openai-compatible',
+    name: 'V-Scheduler',
+    enabled: true,
+    baseUrl,
+    apiKey: token,
+    notes: 'VOS 平台模型网关 · 使用当前 VOS 账户权限',
+    updatedAt: new Date().toISOString(),
+  };
+  return [...list.filter(p => p.id !== V_SCHEDULER_PROVIDER_ID), virtual];
+}
+
 function buildDefaultProviders(): ProviderConfig[] {
   const env = loadLocalEnvOnce();
   const atlasKey = process.env.ATLASCLOUD_API_KEY?.trim() || '';
@@ -527,14 +546,6 @@ function buildDefaultProviders(): ProviderConfig[] {
 
   const now = new Date().toISOString();
   const list: ProviderConfig[] = [
-    {
-      id: 'opendesign-account',
-      kind: 'opendesign-account',
-      name: 'OpenDesign',
-      enabled: true,
-      notes: 'Official account · Uses @powerformer/vela-cli OAuth session when signed in.',
-      updatedAt: now,
-    },
     {
       id: 'atlascloud',
       kind: 'atlascloud',
@@ -677,23 +688,23 @@ function sanitizeWorkspaceByUserMap(raw: unknown): Record<string, string> {
 }
 
 export class ProviderService {
-  readonly configPath: string;
+  private readonly baseConfigPath: string;
+  get configPath(): string { return vosScopedPath(this.baseConfigPath); }
   private readonly compatibleVideoTasks: import('./video-submission.ts').VideoSubmissions = new Map();
   private writeQueue: Promise<void> = Promise.resolve();
-  private readonly modelCatalogCache = new CatalogCache();
-  private lastAccountCacheKey: string | null = null;
+  private readonly modelCatalogCaches = new Map<string, CatalogCache>();
+  private readonly lastAccountCacheKeys = new Map<string, string>();
   private lastOpenDesignCacheEpoch = getOpenDesignCacheEpoch();
-
   private readonly secrets?: SecretBox;
 
   constructor(configPath?: string, secrets = desktopSecrets) {
     this.secrets = secrets;
     loadLocalEnvOnce();
-    this.configPath = configPath || getOpenTvConfigPath();
+    this.baseConfigPath = configPath || getOpenTvConfigPath();
   }
 
   clearModelCatalogCache(): void {
-    this.modelCatalogCache.clear();
+    for (const cache of this.modelCatalogCaches.values()) cache.clear();
     clearCompatibleModelsCache();
   }
 
@@ -758,15 +769,17 @@ export class ProviderService {
     }
     const defaults = buildDefaultProviders();
     const stored = Array.isArray(cfg.providers) ? cfg.providers : [];
-    if (!stored.length) return defaults;
+    if (!stored.length) return withVosSchedulerProvider(defaults);
 
     const opened = await Promise.all(stored.map(p => openProvider(p, this.secrets, allowPartial)));
-    const byId = new Map(opened.filter(p => typeof p?.id === 'string').map(p => [p.id, p]));
+    // The OpenDesign official account feed is not part of this build; drop any
+    // provider entry left over from an older config file.
+    const byId = new Map(opened.filter(p => typeof p?.id === 'string' && p.kind !== 'opendesign-account').map(p => [p.id, p]));
     for (const def of defaults) {
       const existing = byId.get(def.id);
       byId.set(def.id, existing ? withDefaultKey(existing, def) : def);
     }
-    return [...byId.values()];
+    return withVosSchedulerProvider([...byId.values()]);
   }
 
   async listProviders(): Promise<ProviderConfig[]> {
@@ -992,6 +1005,7 @@ export class ProviderService {
   async upsertProvider(input: ProviderSaveInput): Promise<ProviderConfig> {
     const id = input.id.trim();
     if (!id) throw new Error('Provider id is required');
+    if (id === V_SCHEDULER_PROVIDER_ID) throw new Error('V-Scheduler 由 VOS 自动管理，无需手动配置。');
 
     let updatedRecord: ProviderConfig | null = null;
     await this.writeConfigFile((cfg, { unreadable }) => {
@@ -1069,6 +1083,7 @@ export class ProviderService {
   }
 
   async deleteProvider(id: string): Promise<boolean> {
+    if (id === V_SCHEDULER_PROVIDER_ID) throw new Error('V-Scheduler 由 VOS 自动管理，无需手动配置。');
     let removed = false;
     await this.writeConfigFile((cfg) => {
       const existingList = writableProviders(cfg, buildDefaultProviders());
@@ -1099,10 +1114,9 @@ export class ProviderService {
     const mode: AccountStatus['mode'] = status.signedIn && hasByokKey ? 'hybrid' : status.signedIn ? 'opendesign' : 'byok';
     if (!refresh && hasWorkflowAccount()) return { ...status, mode };
     const nextKey = `${status.signedIn ? 1 : 0}|${status.userId ?? ''}|${status.workspaceId ?? ''}|${mode}`;
-    if (refresh || (this.lastAccountCacheKey !== null && this.lastAccountCacheKey !== nextKey)) {
-      this.clearModelCatalogCache();
-    }
-    this.lastAccountCacheKey = nextKey;
+    const cacheKey = this.configPath, previousKey = this.lastAccountCacheKeys.get(cacheKey) ?? null;
+    if (refresh || (previousKey !== null && previousKey !== nextKey)) { catalogCacheFor(this.modelCatalogCaches, cacheKey).clear(); clearCompatibleModelsCache(); }
+    this.lastAccountCacheKeys.set(cacheKey, nextKey);
     return { ...status, mode };
   }
 
@@ -1329,7 +1343,7 @@ export class ProviderService {
   // Suggestions must never trigger discovery, reuse another workflow's account or revive stale rows.
   alternativeCatalog(): ModelCatalog | undefined {
     if (this.lastOpenDesignCacheEpoch !== getOpenDesignCacheEpoch()) return;
-    const snapshot = this.modelCatalogCache.get('||');
+    const snapshot = catalogCacheFor(this.modelCatalogCaches, this.configPath).get('||');
     if (!snapshot || !catalogFresh(snapshot, Date.now())) return;
     if (!hasWorkflowAccount()) return snapshot.result;
     return { ...snapshot.result, models: snapshot.result.models.filter(model => model.providerKind !== 'opendesign-account') };
@@ -1345,7 +1359,7 @@ export class ProviderService {
       this.clearModelCatalogCache();
       this.lastOpenDesignCacheEpoch = odEpoch;
     }
-    return this.modelCatalogCache.load(opts, async retries => {
+    return catalogCacheFor(this.modelCatalogCaches, this.configPath).load(opts, async retries => {
       const providers = (await this.loadInternalProviders(true)).filter(p => !opts.providerId || p.id === opts.providerId);
       const result = await this.collectModelsWithWarnings(providers.filter(p => p.enabled), opts,
         deadline => { if (deadline) retries.push(deadline); });
@@ -1373,7 +1387,7 @@ export class ProviderService {
       this.lastOpenDesignCacheEpoch = odEpoch;
     }
     const cacheKey = '||';
-    const cached = this.modelCatalogCache.get(cacheKey);
+    const cached = catalogCacheFor(this.modelCatalogCaches, this.configPath).get(cacheKey);
     if (cached) {
       if (!catalogFresh(cached, Date.now())) {
         void this.listModelsWithWarnings({}).catch(() => {});
@@ -1430,6 +1444,14 @@ export class ProviderService {
             forceRefresh: opts.refresh,
             signal: opts.signal && AbortSignal.any([opts.signal, AbortSignal.timeout(15_000)]),
           }).catch(() => { opts.signal?.throwIfAborted(); return CURATED_MODELS; });
+          return annotateProviderModels(p, models);
+        }
+        if (p.id === V_SCHEDULER_PROVIDER_ID) {
+          const models = await listVSchedulerModels(p, { signal: opts.signal, forceRefresh: opts.refresh }).catch((error) => {
+            if (opts.signal?.aborted) throw error;
+            reportFailure(error);
+            return [];
+          });
           return annotateProviderModels(p, models);
         }
         if (p.kind === 'openai-compatible' && p.baseUrl) {

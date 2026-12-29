@@ -5,7 +5,7 @@ import type { Locale } from '../i18n/locale';
 import type { StitchOptions } from './stitch-options';
 import { BRAND } from '../../../shared/brand.ts';
 import type { RunConfirmation, RunReview } from '@shared/run-review';
-import { apiFetch, apiUrl } from './transport';
+import { apiFetch, apiUrl } from './transport'; import { withVosToken } from '../utils/vosAuth';
 import { ApiError, pollJob } from './job-poll';
 export { ApiError, JobCancelledError } from './job-poll';
 import { buildAssetUrl } from '@shared/asset-urls';
@@ -177,7 +177,20 @@ export interface McpResourceCatalogItem {
   mimeType?: string;
 }
 
+export interface ViviAgentInfo {
+  appId: string;
+  id: string;
+  label: string;
+  engine: string;
+  description?: string;
+  installed: boolean;
+  version?: string;
+  state?: string;
+}
+
 export interface McpConfigResponse {
+  vosMode?: boolean;
+  vosAgents?: ViviAgentInfo[];
   endpoint: string;
   stdioCommand: string;
   managedLauncherPath?: string;
@@ -561,11 +574,11 @@ export const api = {
   },
 
   getAssetFileUrl(projectId: string | null | undefined, asset: Parameters<typeof buildAssetUrl>[1]) {
-    return buildAssetUrl(projectId, asset, apiUrl());
+    return withVosToken(buildAssetUrl(projectId, asset, apiUrl('', { mediaToken: false })));
   },
 
   async assetFileExists(projectId: string, relativePath: string, signal?: AbortSignal): Promise<boolean> {
-    const url = buildAssetUrl(projectId, { relativePath }, apiUrl());
+    const url = withVosToken(buildAssetUrl(projectId, { relativePath }, apiUrl('', { mediaToken: false })));
     if (!url) return false;
     const response = await apiFetch(url, { method: 'HEAD', cache: 'no-store', signal });
     if (response.status === 403 || response.status === 404) return false;

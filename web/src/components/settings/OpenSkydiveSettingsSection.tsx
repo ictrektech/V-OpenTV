@@ -1,4 +1,6 @@
 import { LegacyVoiceServices } from './LegacyVoiceServices';
+import { appApiBase } from '../../utils/basePath';
+import { apiFetch } from '../../api/transport';
 import { BRAND } from '@shared/brand';
 import { visibleInterval } from '@/utils/visibleInterval';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -71,8 +73,8 @@ export function OpenSkydiveSettingsSection() {
     try {
       const qs = `?locale=${encodeURIComponent(locale)}`;
       const [statusRes, localRes] = await Promise.all([
-        fetch(`/api/voice-companion/status${qs}${duplex ? '&duplex=1' : ''}`, { signal }),
-        fetch(`/api/voice-companion/local-models${qs}`, { signal }),
+        apiFetch(`${appApiBase}/voice-companion/status${qs}${duplex ? '&duplex=1' : ''}`, { signal }),
+        apiFetch(`${appApiBase}/voice-companion/local-models${qs}`, { signal }),
       ]);
       if (statusRes.ok) {
         const data = (await statusRes.json()) as {
@@ -127,7 +129,7 @@ export function OpenSkydiveSettingsSection() {
       // Ignore unsupported permissions query.
     }
     try {
-      const res = await fetch('/api/voice-companion/os-permissions');
+      const res = await apiFetch(appApiBase + '/voice-companion/os-permissions');
       if (res.ok) {
         const data = (await res.json()) as { supported: boolean; accessibility: boolean; screenCapture: boolean };
         setOsPerms(data);
@@ -197,7 +199,7 @@ export function OpenSkydiveSettingsSection() {
   const handleStartLocalVlm = async () => {
     setVlmStarting(true);
     try {
-      const res = await fetch('/api/voice-companion/local-models/start', {
+      const res = await apiFetch(appApiBase + '/voice-companion/local-models/start', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: 'qwen2.5-vl-7b' }),
@@ -220,7 +222,7 @@ export function OpenSkydiveSettingsSection() {
   const handleStopLocalVlm = async () => {
     setBusyId('qwen2.5-vl-7b');
     try {
-      await fetch('/api/voice-companion/local-models/stop', {
+      await apiFetch(appApiBase + '/voice-companion/local-models/stop', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: 'qwen2.5-vl-7b' }),
@@ -235,7 +237,7 @@ export function OpenSkydiveSettingsSection() {
   const handleDownloadModel = async (id: string) => {
     setBusyId(id);
     try {
-      const res = await fetch('/api/voice-companion/local-models/download', {
+      const res = await apiFetch(appApiBase + '/voice-companion/local-models/download', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id }),
@@ -253,7 +255,7 @@ export function OpenSkydiveSettingsSection() {
   const handlePauseModel = async (id: string) => {
     setBusyId(id);
     try {
-      await fetch('/api/voice-companion/local-models/cancel', {
+      await apiFetch(appApiBase + '/voice-companion/local-models/cancel', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id }),
@@ -270,7 +272,7 @@ export function OpenSkydiveSettingsSection() {
     }
     setBusyId(m.id);
     try {
-      const res = await fetch(`/api/voice-companion/local-models/${encodeURIComponent(m.id)}`, { method: 'DELETE' });
+      const res = await apiFetch(`${appApiBase}/voice-companion/local-models/${encodeURIComponent(m.id)}`, { method: 'DELETE' });
       const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (!res.ok || !data.ok) {
         pushToast(data.error || (isZh ? '删除失败' : 'Failed to delete'), 'error');
@@ -314,7 +316,7 @@ export function OpenSkydiveSettingsSection() {
         return;
       }
     }
-    await fetch('/api/voice-companion/request-os-permission', {
+    await apiFetch(appApiBase + '/voice-companion/request-os-permission', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ kind: pane }),

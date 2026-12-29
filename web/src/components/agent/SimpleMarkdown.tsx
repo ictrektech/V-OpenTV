@@ -19,6 +19,8 @@ import RiFileTextLine from 'open-design-ui/icons/file-text-line';
 import { Button } from 'open-design-ui/button';
 import { IconButton } from 'open-design-ui/icon-button';
 import { useAppStore } from '@/store/useAppStore';
+import { isAppApiPath } from '@/utils/basePath';
+import { withVosToken } from '@/utils/vosAuth';
 
 export interface SimpleMarkdownProps {
   text: string;
@@ -226,12 +228,12 @@ export function parseMarkdownBlocks(source: string): MarkdownBlock[] {
 
 function isInternalAppHref(raw: string): boolean {
   const trimmed = raw.trim();
-  return trimmed.startsWith('/api/');
+  return isAppApiPath(trimmed);
 }
 
 function safeHref(raw: string): string | null {
   const trimmed = raw.trim();
-  if (isInternalAppHref(trimmed)) return trimmed;
+  if (isInternalAppHref(trimmed)) return withVosToken(trimmed);
   try {
     const parsed = new URL(trimmed);
     return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : null;

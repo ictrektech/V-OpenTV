@@ -5,6 +5,7 @@ import { use, useEffect } from 'react';
 import { resolveThemeMode } from 'open-design-ui/dark-mode';
 import { getHost, nativeLocale, nativeTheme } from '../host';
 import { useAppStore } from '../store/useAppStore';
+import { appBasePath } from '../utils/basePath';
 
 function upsertMeta(attrName: 'name' | 'property', key: string, content: string): void {
   if (typeof document === 'undefined') return;
@@ -118,7 +119,7 @@ export function useDocumentMeta(): void {
       typeof window !== 'undefined' && /^https?:\/\//i.test(window.location.origin) && !window.location.hostname.startsWith('127.') && window.location.hostname !== 'localhost'
         ? window.location.origin
         : BRAND.websiteUrl;
-    const ogImageUrl = `${origin}/${isZh ? 'og-image.png' : 'og-image-en.png'}`;
+    const ogImageUrl = `${origin}${appBasePath}/${isZh ? 'og-image.png' : 'og-image-en.png'}`;
 
     document.title = title;
     document.documentElement.setAttribute('lang', locale === 'en-US' ? 'en' : locale);

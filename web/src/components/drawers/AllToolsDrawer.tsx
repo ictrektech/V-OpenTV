@@ -16,6 +16,7 @@ import { IconButton } from 'open-design-ui/icon-button';
 import { useNavigate } from 'react-router';
 import type { WorkflowTemplate } from '@shared/types';
 import { buildWorkspacePath } from '@/router/paths';
+import { productMediaUrl } from '@/api/transport';
 import { useAppStore } from '@/store/useAppStore';
 import { trackUiClick } from '@/tracking/tracert';
 import { markCanvasPendingTemplateLayout } from '../canvas/useTemplateAutoLayout';
@@ -579,7 +580,7 @@ export const AllToolsDrawer: React.FC = () => {
                     return (
                       <div key={tpl.id} className="otv-template-card">
                         <div className="otv-template-cover">
-                          <img src={coverSrc} alt={tpl.name} loading="lazy" />
+                          <img src={productMediaUrl(coverSrc)} alt={tpl.name} loading="lazy" />
                           <div className="otv-template-cover-scrim" />
                           <div className="otv-template-cover-badges">
                             <span className="otv-badge">

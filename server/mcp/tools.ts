@@ -93,7 +93,7 @@ import { CancelledNodeRun, WorkflowExecutor } from '../workflows/executor.ts';
 import { normalizeTrackingHostId } from '../../shared/tracking-config.ts';
 import type { OpenTvTracker, RequestTrackingContext } from '../tracking.ts';
 import { MediaNodeBusyError, MissingProviderCredentialsError } from '../providers/errors.ts';
-import { accountHint, accountResult, accountSummary, needsLogin } from './account.ts';
+import { accountHint, accountSummary, needsLogin } from './account.ts';
 import { DEFAULT_MCP_TOOL_TIMEOUT_SEC } from './hosts.ts';
 import { readRuntimeState, resolveOpenTvHome } from './runtime-state.ts';
 
@@ -1046,22 +1046,6 @@ export async function listWorkflowTemplates(category: unknown, store = new Templ
 }
 
 export const OPENTV_MCP_TOOLS: McpToolDefinition[] = [
-  {
-    name: 'opentv_account_login',
-    title: 'Sign in to OpenDesign',
-    description: 'Start or resume OpenDesign sign-in. Show the returned authorization link to the user, then check opentv_account_status.',
-    inputShape: {},
-    readOnlyHint: false,
-    handler: async (_, deps) => accountResult(deps, true),
-  },
-  {
-    name: 'opentv_account_status',
-    title: 'Check OpenDesign Sign-in',
-    description: 'Check OpenDesign sign-in, credential mode (none, opendesign, byok, hybrid) and pending browser confirmation without exposing credentials.',
-    inputShape: {},
-    readOnlyHint: true,
-    handler: async (_, deps) => accountResult(deps, false),
-  },
   {
     name: 'opentv_doctor',
     title: 'Headless Environment & Runtime Doctor',
@@ -3440,8 +3424,6 @@ export const OPENTV_MCP_TOOLS: McpToolDefinition[] = [
 
 const TOOL_CATEGORY_BY_NAME: Record<string, McpToolCategory> = {
   opentv_doctor: 'project',
-  opentv_account_login: 'project',
-  opentv_account_status: 'project',
   opentv_list_projects: 'project',
   opentv_create_project: 'project',
   opentv_open_project: 'project',

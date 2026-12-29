@@ -1,12 +1,7 @@
-import { LoginButton } from '../components/common/LoginButton';
 import { PortalContainer } from '../productRoot';
 import { Suspense, lazy, use, useCallback, useEffect, useRef, useState } from 'react';
-import { createTrackingEntryId, trackUiClick } from '../tracking/tracert';
-import { useElementViewed } from '../tracking/useElementViewed';
 import { useCanvasLeaveGuard } from './useCanvasLeaveGuard';
-import RiAlertLine from 'open-design-ui/icons/alert-line';
 import RiArchiveLine from 'open-design-ui/icons/archive-line';
-import RiLoginBoxLine from 'open-design-ui/icons/login-box-line';
 import { isZipArchiveFile } from '@shared/asset-drop';
 import { Alert } from 'open-design-ui/alert';
 import { Button } from 'open-design-ui/button';
@@ -18,7 +13,6 @@ import { ProjectActionsProvider } from '../components/chrome/ProjectActions';
 import { ProjectTabBar } from '../components/chrome/ProjectTabBar';
 import { VoiceEntry } from '../components/voice/VoiceEntry';
 import { LazyBoundary } from '../components/common/RouteBoundary';
-import { LoginNotice } from '../components/chrome/LoginNotice';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { CanvasDraftRecovery } from '../components/chrome/CanvasDraftRecovery';
 import { LazyStyle } from '../components/common/LazyStyle';
@@ -74,27 +68,7 @@ export function RootLayout() {
   const checkingDraft = useAppStore(s => s.route === 'workspace' && isCanvasDraftChecking(s));
   const [showDraftNotice, setShowDraftNotice] = useState(false);
   const draftNotice = checkingDraft && showDraftNotice;
-  const canLogin = useAppStore(s => s.canLogin);
   const t = useI18n();
-  const sessionExpired = useAppStore((s) => s.sessionExpired && s.accountStatus?.signedIn);
-  const loginOpenDesign = useAppStore((s) => s.loginOpenDesign);
-  const clearSessionExpired = useAppStore((s) => s.clearSessionExpired);
-  const [expiredEntryId, setExpiredEntryId] = useState<string | null>(null);
-  useEffect(() => {
-    setExpiredEntryId(sessionExpired ? createTrackingEntryId() : null);
-  }, [sessionExpired]);
-  useElementViewed(
-    Boolean(sessionExpired && expiredEntryId),
-    sessionExpired && expiredEntryId ? `session_expired_bar:${expiredEntryId}` : null,
-    'session_expired_bar',
-    'banner',
-    expiredEntryId
-      ? {
-          hook_id: 'session_expired_401',
-          entry_id: expiredEntryId,
-        }
-      : undefined,
-  );
   const syncAccountOnReturn = useAppStore((s) => s.syncAccountOnReturn);
   const bootstrap = useAppStore((s) => s.bootstrap);
   const openProject = useAppStore((s) => s.openProject);
@@ -474,64 +448,6 @@ export function RootLayout() {
         <BillingProvider>
           {!hostChrome && <ProjectTabBar />}
 
-          {sessionExpired && (
-            <div
-              role="status"
-              data-testid="session-expired-bar"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 'var(--od-space-12)',
-                padding: 'var(--od-space-8) var(--od-space-16)',
-                background: 'var(--otv-surface-2)',
-                borderBottom: '1px solid var(--otv-border-subtle)',
-                fontSize: 'var(--od-text-xs)',
-              }}
-            >
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--od-space-8)' }}>
-                <RiAlertLine size={14} style={{ color: 'var(--otv-gold)' }} aria-hidden="true" />
-                <span>
-                  {locale === 'zh-CN'
-                    ? 'OpenDesign 登录态已过期，当前画布与提示词已保留。'
-                    : 'Your OpenDesign session expired. Your canvas and prompts are safely preserved.'}
-                </span>
-              </span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--od-space-6)' }}>
-                <LoginButton
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  disabled={!canLogin}
-                  title={canLogin ? undefined : t.app.hostSignInUnavailable}
-                  icon={<RiLoginBoxLine size={12} aria-hidden="true" />}
-                  onClick={() =>
-                    void loginOpenDesign({
-                      hookId: 'session_expired_401',
-                      ...(expiredEntryId ? { entryId: expiredEntryId } : {}),
-                    })
-                  }
-                >
-                  <span>{locale === 'zh-CN' ? '重新登录' : 'Sign in again'}</span>
-                </LoginButton>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    trackUiClick('session_expired_bar', 'dismiss', {
-                      hook_id: 'session_expired_401',
-                      ...(expiredEntryId ? { entry_id: expiredEntryId } : {}),
-                    });
-                    clearSessionExpired();
-                  }}
-                >
-                  <span>{locale === 'zh-CN' ? '暂不登录' : 'Not now'}</span>
-                </Button>
-              </div>
-            </div>
-          )}
-
           <LazyBoundary
             variant={location.pathname.startsWith('/projects/') ? 'workspace' : 'page'}
             stageMode={location.pathname.includes('/storyboard') ? 'storyboard' : 'canvas'}
@@ -557,7 +473,6 @@ export function RootLayout() {
         />
       )}
       {!mountedBuild && !hosted && <CanvasDraftRecovery />}
-      {!mountedBuild && !hosted && <LoginNotice />}
       {!hosted && updateReady && (!updateReady.dismissed || updateReady.exhausted) && (
         <Suspense fallback={null}>
           <LazyUpdateReadyNotice key={updateReady.version} update={updateReady} />

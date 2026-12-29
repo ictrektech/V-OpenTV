@@ -24,7 +24,7 @@ import { requireProjectsLocation } from './location.ts';
 import { inLibrary, projectFiles } from './project-files.ts';
 import type { ProjectAccess } from './source-access.ts';
 export { writeJsonAtomic } from './project-files.ts';
-import { buildAssetUrl, isExternalAssetUrl, isSubtitlePath } from '../../shared/asset-urls.ts';
+import { buildAssetUrl, isExternalAssetUrl, isSubtitlePath } from '../../shared/asset-urls.ts'; import { publicApiPrefix } from '../public-base.ts';
 import { canvasPortMode } from '../../shared/canvas-ports.ts';
 import { OFFICIAL_MATERIAL_PRESETS } from '../../shared/material-presets.ts';
 import { lipsyncConflictIssue, NodeValidationError } from '../../shared/node-validation.ts';
@@ -1439,7 +1439,7 @@ export class ProjectStore {
         projectId: project.id,
         projectName: project.name,
         relativePath: file.relativePath,
-        url: isExternalAssetUrl(indexed?.url) ? indexed.url : buildAssetUrl(project.id, file.relativePath),
+        url: isExternalAssetUrl(indexed?.url) ? indexed.url : buildAssetUrl(project.id, file.relativePath, publicApiPrefix()),
         kind,
         category: inferredCategory,
         role: subtitle && indexed?.role === 'final' ? undefined : indexed?.role,
@@ -1590,7 +1590,7 @@ export class ProjectStore {
       projectId: project.id,
       projectName: project.name,
       relativePath,
-      url: buildAssetUrl(project.id, relativePath),
+      url: buildAssetUrl(project.id, relativePath, publicApiPrefix()),
       kind,
       category:
         opts.category ??
@@ -1713,7 +1713,7 @@ export class ProjectStore {
       projectId: project.id,
       projectName: project.name,
       relativePath,
-      url: buildAssetUrl(project.id, relativePath),
+      url: buildAssetUrl(project.id, relativePath, publicApiPrefix()),
       kind,
       category:
         opts.category ??
@@ -1781,7 +1781,7 @@ export class ProjectStore {
       projectId: project.id,
       projectName: project.name,
       relativePath: normalizedRel,
-      url: buildAssetUrl(project.id, normalizedRel),
+      url: buildAssetUrl(project.id, normalizedRel, publicApiPrefix()),
       kind,
       category: meta.category ?? (kind === 'video' ? 'video' : kind === 'image' ? 'image' : kind),
       role: meta.role,

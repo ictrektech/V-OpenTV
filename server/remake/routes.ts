@@ -3,6 +3,7 @@ import { stat } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import { Hono, type Context } from 'hono';
 import { loopbackPort } from '../request-guard.ts';
+import { assetResponse } from '../asset-response.ts';
 import { bodyLimit } from 'hono/body-limit';
 import * as z from 'zod';
 import { LinkPreviews } from './link-preview.ts';
@@ -282,8 +283,8 @@ export function registerRemakeRoutes(app: Hono, opts: RegisterRemakeRoutesOption
     maxSize: MAX_UPLOAD_BYTES,
     onError: c => c.json({ error: 'The upload limit is 500 MB.', code: 'MEDIA_TOO_LARGE' }, 413),
   }));
-  api.get('/capabilities', async c => c.json({ capabilities: await service.capabilities() }));
-  api.get('/samples', c => c.json({ samples: service.listSamples() }));
+  api.get('/capabilities', async c => assetResponse(c, { capabilities: await service.capabilities() }));
+  api.get('/samples', c => assetResponse(c, { samples: service.listSamples() }));
   api.get('/sample-media/:sampleId/:kind', async c => {
     const kind = z.enum(['cover', 'video']).parse(c.req.param('kind'));
     const { absPath, mimeType } = service.resolveSampleMediaPath(c.req.param('sampleId'), kind);
@@ -291,7 +292,7 @@ export function registerRemakeRoutes(app: Hono, opts: RegisterRemakeRoutesOption
   });
   api.get('/library', async c => {
     const items = await service.listLibrary(c.req.query('kind'), c.req.query('q'));
-    return c.json({ items, total: items.length });
+    return assetResponse(c, { items, total: items.length });
   });
   api.get('/library/:itemId/image', async c =>
     streamLocalFile(c.req.header('range'), await service.libraryImage(c.req.param('itemId')), 'image/png'));
@@ -302,18 +303,18 @@ export function registerRemakeRoutes(app: Hono, opts: RegisterRemakeRoutesOption
       imageProviderId: label.optional(),
       imageModel: model,
     }).strict().parse(await json(c));
-    return c.json(await service.generateCastPortrait(body, extractRequestTrackingContext(c.req.raw)), 201);
+    return assetResponse(c, await service.generateCastPortrait(body, extractRequestTrackingContext(c.req.raw)), 201);
   });
   api.get('/adapt/sessions', async c => {
     const sessions = await adaptService.listSessions();
-    return c.json({ sessions });
+    return assetResponse(c, { sessions });
   });
   // A hosted process has no per-user preview store. Never share receipts or slots.
   const previews = opts.hosted ? undefined : opts.previews ?? new LinkPreviews();
   api.post('/adapt/link-preview', async c => {
     if (!previews) return c.json({ code: 'PREVIEW_UNAVAILABLE' }, 403);
     const { videoUrl } = z.object({ videoUrl: text.min(1) }).strict().parse(await json(c));
-    return c.json(await previews.prepare(videoUrl, c.req.raw.signal));
+    return assetResponse(c, await previews.prepare(videoUrl, c.req.raw.signal));
   });
   api.delete('/adapt/link-preview/:id', async c => {
     if (!previews) return c.json({ code: 'PREVIEW_UNAVAILABLE' }, 403);
@@ -321,7 +322,7 @@ export function registerRemakeRoutes(app: Hono, opts: RegisterRemakeRoutesOption
     return c.body(null, 204);
   });
   api.post('/adapt/lookup', async c => {
-    return c.json(await adaptService.lookupReuse(lookupSchema.parse(await json(c))));
+    return assetResponse(c, await adaptService.lookupReuse(lookupSchema.parse(await json(c))));
   });
   api.post('/adapt/analyze', async c => {
     const { fields, videoFile } = await input(c, true);
@@ -330,19 +331,19 @@ export function registerRemakeRoutes(app: Hono, opts: RegisterRemakeRoutesOption
     const analyze = (file?: string) => adaptService.analyzeReference({ ...parsed, videoFile }, file);
     if (previewId && !previews) return c.json({ code: 'PREVIEW_UNAVAILABLE' }, 403);
     const result = previewId && previews ? await previews.consume(previewId, parsed.videoUrl!, analyze) : await analyze();
-    return c.json(result, result.reused ? 200 : 201);
+    return assetResponse(c, result, result.reused ? 200 : 201);
   });
   api.get('/adapt/:analysisId', async c => {
-    return c.json(await adaptService.getSession(c.req.param('analysisId'), c.req.query('runId')));
+    return assetResponse(c, await adaptService.getSession(c.req.param('analysisId'), c.req.query('runId')));
   });
   api.post('/adapt/:analysisId/runs/:runId/duplicate', async c => {
     const draft = await adaptService.duplicateRun(c.req.param('analysisId'), c.req.param('runId'));
-    return c.json({ draft }, 201);
+    return assetResponse(c, { draft }, 201);
   });
   api.patch('/adapt/:analysisId/draft', async c => {
     const body = adaptDraftPayloadSchema.parse(await json(c));
     const draft = await adaptService.saveDraft(c.req.param('analysisId'), body);
-    return c.json({ draft });
+    return assetResponse(c, { draft });
   });
   api.get('/adapt/:analysisId/media/:filename', async c => {
     const { absPath, contentType } = await adaptService.resolveMediaFile(
@@ -354,28 +355,28 @@ export function registerRemakeRoutes(app: Hono, opts: RegisterRemakeRoutesOption
   api.post('/adapt/:analysisId/regenerate-suggestions', async c => {
     const body = regenerateSuggestionsSchema.parse(await json(c));
     const result = await adaptService.regenerateSuggestions(c.req.param('analysisId'), body);
-    return c.json(result, 200);
+    return assetResponse(c, result, 200);
   });
   api.post('/adapt/revise-shot', async c => {
     const body = reviseShotSchema.parse(await json(c));
-    return c.json(await adaptService.reviseShot(body));
+    return assetResponse(c, await adaptService.reviseShot(body));
   });
   api.post('/adapt/replan', async c => {
     const body = z.object({
       analysisId: label.min(4), runId: runId.unwrap(), videoModel: label.min(1), draft: adaptDraftPayloadSchema,
     }).strict().parse(await json(c));
-    return c.json({ draft: await adaptService.replan(body) }, 201);
+    return assetResponse(c, { draft: await adaptService.replan(body) }, 201);
   });
   api.post('/adapt/draft-script', async c => {
     const body = draftAdaptScriptSchema.parse(await json(c));
     const draft = await adaptService.draftScript(body);
-    return c.json({ draft }, 201);
+    return assetResponse(c, { draft }, 201);
   });
   api.post('/adapt/:analysisId/upload-cast', async c => {
     const { actorPhotoFile } = await input(c, false);
     if (!actorPhotoFile) throw new RemakeError(400, 'INVALID_UPLOAD', '请上传一张角色图片。');
     const result = await adaptService.uploadCastImage(c.req.param('analysisId'), actorPhotoFile);
-    return c.json(result, 201);
+    return assetResponse(c, result, 201);
   });
   api.post('/adapt/build-workflow', async c => {
     const body = buildAdaptWorkflowSchema.parse(await json(c));
@@ -384,7 +385,7 @@ export function registerRemakeRoutes(app: Hono, opts: RegisterRemakeRoutesOption
       ctx: extractRequestTrackingContext(c.req.raw),
     });
     await Promise.resolve(opts.onProjectCreated?.(workflow.projectId)).catch(() => {});
-    return c.json({ workflow }, 201);
+    return assetResponse(c, { workflow }, 201);
   });
   app.route('/api/remake', api);
   return service;

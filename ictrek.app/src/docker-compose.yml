@@ -1,0 +1,93 @@
+# =============================================================================
+# V-OpenTV — VOS 应用 Docker Compose
+# =============================================================================
+# 安装时由 VOS 按 profile 选择 amd-cpu 或 arm-cpu，同一时刻只有一个 app 服务运行。
+#
+# 本地开发/测试不要用这个文件：仓库根目录的 `npm run dev` 直接启动服务端与
+# Vite 开发服务器，不依赖 VOS 平台。
+# =============================================================================
+
+# 在平台注入之前先声明 VOS 运行时目录绑定：宿主机 /run 重启后为空，
+# 声明后 Docker 冷启动会自动重建该目录，应用容器可离线恢复。
+x-v-opentv-runtime: &v-opentv-runtime
+  type: bind
+  source: /var/run/vos/apps/com.ictrek.v-opentv
+  target: /var/run/vos/apps/com.ictrek.v-opentv
+  bind:
+    create_host_path: true
+
+x-v-opentv-env: &v-opentv-app-env
+  VOS_MODE: "true"
+  VOS_APP_VERSION: "__APP_VERSION__"
+  NODE_ENV: production
+  OPENTV_PORT: "41730"
+  OPENTV_BIND_HOST: "0.0.0.0"
+  OPENTV_BASE_PATH: "/app/com.ictrek.v-opentv"
+  HOME: /data/home
+  OPENTV_PROJECTS_DIR: /data/projects
+  OPENTV_CONFIG_PATH: /data/config.json
+  OPENTV_TEMPLATES_PATH: /data/templates.json
+  OPENTV_TELEMETRY: ${OPENTV_TELEMETRY:-true}
+  VOS_HOST_GW_IP: ${VOS_HOST_GW_IP:-}
+  VOS_API_GW_PORT_INTERNAL: ${VOS_API_GW_PORT_INTERNAL:-}
+  VOS_OIDC_USERINFO_URL: ${VOS_OIDC_USERINFO_URL:-http://172.17.0.1:8105/v1000/oauth2/userinfo}
+  V_SCHEDULER_URL: ${V_SCHEDULER_URL:-http://v-scheduler:8080}
+  TZ: Asia/Shanghai
+
+x-v-opentv-app: &v-opentv-app
+  entrypoint: ["/bin/sh", "/etc/v-opentv/entrypoint.sh"]
+  restart: unless-stopped
+  pull_policy: missing
+  networks:
+    vos_default:
+      aliases: [v-opentv]
+  environment: *v-opentv-app-env
+  volumes:
+    - *v-opentv-runtime
+    - ${VOS_APP_STORAGE_PATH}/data:/data
+    - ./v-opentv:/etc/v-opentv:ro
+  healthcheck:
+    test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:41730/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+    interval: 15s
+    timeout: 5s
+    retries: 5
+    start_period: 30s
+    start_interval: 1s
+  labels:
+    - "traefik.enable=true"
+    - "traefik.docker.network=vos_default"
+    # 顶层打开（书签/新标签页/直接粘 URL）时送回门户 hash 路由，
+    # 让页面跑在门户 iframe 里；iframe 内请求不会被误重定向。
+    # 注意：Traefik 3.x 只认单数 HeaderRegexp，写成 HeadersRegexp 会静默禁用整条 router。
+    - 'traefik.http.routers.v-opentv-top-open.rule=PathPrefix(`/app/com.ictrek.v-opentv`) && HeaderRegexp(`Sec-Fetch-Dest`, `document`)'
+    - "traefik.http.routers.v-opentv-top-open.priority=1000"
+    - "traefik.http.routers.v-opentv-top-open.service=v-opentv-web"
+    - "traefik.http.routers.v-opentv-top-open.middlewares=v-opentv-top-open-redirect,v-opentv-web-strip"
+    - 'traefik.http.middlewares.v-opentv-top-open-redirect.redirectregex.regex=^(https?://[^/]+)/app/com\.ictrek\.v-opentv/?(?:\?.*)?$'
+    - 'traefik.http.middlewares.v-opentv-top-open-redirect.redirectregex.replacement=$${1}/#/app/app-drawer/com.ictrek.v-opentv/v-opentv'
+    - "traefik.http.middlewares.v-opentv-top-open-redirect.redirectregex.permanent=false"
+    # 应用前缀入口：剥掉前缀后同时命中页面、/assets 和 /api。
+    - "traefik.http.routers.v-opentv-web.rule=PathPrefix(`/app/com.ictrek.v-opentv`)"
+    - "traefik.http.routers.v-opentv-web.priority=100"
+    - "traefik.http.routers.v-opentv-web.service=v-opentv-web"
+    - "traefik.http.routers.v-opentv-web.middlewares=v-opentv-web-slash,v-opentv-web-strip"
+    - 'traefik.http.middlewares.v-opentv-web-slash.redirectregex.regex=^(.*)/app/com\.ictrek\.v-opentv$'
+    - "traefik.http.middlewares.v-opentv-web-slash.redirectregex.replacement=$${1}/app/com.ictrek.v-opentv/"
+    - "traefik.http.middlewares.v-opentv-web-slash.redirectregex.permanent=true"
+    - "traefik.http.middlewares.v-opentv-web-strip.stripprefix.prefixes=/app/com.ictrek.v-opentv"
+    - "traefik.http.services.v-opentv-web.loadbalancer.server.port=41730"
+
+services:
+  app-amd:
+    <<: *v-opentv-app
+    profiles: [amd-cpu]
+    image: ${V_OPENTV_AMD_IMAGE}
+
+  app-arm:
+    <<: *v-opentv-app
+    profiles: [arm-cpu]
+    image: ${V_OPENTV_ARM_IMAGE}
+
+networks:
+  vos_default:
+    external: true

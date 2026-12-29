@@ -4,6 +4,7 @@ import { lstat, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { withFileLock } from '../projects/project-file-lock.ts';
 import * as z from 'zod';
+import { publicApiPrefix } from '../public-base.ts';
 import { buildAssetUrl, isSafeRelativeAssetPath, localAssetLocation } from '../../shared/asset-urls.ts';
 import { workflowTemplateToInteractiveMeta } from '../../shared/interactive-cms.ts';
 import {
@@ -230,7 +231,7 @@ export async function interactiveDirectory(root: string, create: boolean, export
 }
 
 function hydrate(story: InteractiveStoryDocument) {
-  const url = (file?: string, current?: string) => file ? buildAssetUrl(story.projectId, file) : current;
+  const url = (file?: string, current?: string) => file ? buildAssetUrl(story.projectId, file, publicApiPrefix()) : current;
   story.coverUrl = url(story.coverAssetPath, story.coverUrl);
   for (const member of story.cast ?? []) {
     member.referenceUrl = url(member.referenceAssetPath, member.referenceUrl);

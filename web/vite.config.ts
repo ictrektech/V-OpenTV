@@ -18,10 +18,12 @@ const apiPort = process.env.OPENTV_PORT || process.env.PORT || DEFAULT_OPENTV_PO
 const apiOrigin = `http://127.0.0.1:${apiPort}`;
 
 const buildEnv = process.env;
+const rawBasePath = buildEnv.VITE_BASE_PATH?.trim() || '/';
+const basePath = rawBasePath.endsWith('/') ? rawBasePath : rawBasePath + '/';
 export default defineConfig({
   root: rootDir,
   define: { ...testEndpointDefine(buildEnv), ...brandViteDefine(buildEnv) },
-  base: '/',
+  base: basePath,
   plugins: [
     react(),
     {

@@ -63,7 +63,7 @@ import {
   type OpenDesignChatMessage,
 } from '../providers/opendesign.ts';
 import type { ProviderService } from '../providers/store.ts';
-import { checkSize, downloadVideo, RemakeError } from './url-ingest.ts';
+import { checkSize, downloadVideo, RemakeError } from './url-ingest.ts'; import { publicApiUrl } from '../public-base.ts';
 import type { RemakeService, UploadedFilePayload } from './service.ts';
 
 
@@ -886,7 +886,7 @@ export class AdaptService {
       sheet: await readFile(path.join(dir, contactSheetFilename), 'base64'),
     }, this.generate, VISION_MODEL_CANDIDATES, canRead);
     const { data, modelUsed, reviewCount, audioFallback, audioSent, coverageMode } = result;
-    const mediaRoot = '/api/remake/adapt/' + encodeURIComponent(analysisId) + '/media/';
+    const mediaRoot = publicApiUrl('/api/remake/adapt/' + encodeURIComponent(analysisId) + '/media/');
     const analysis = normalizeAnalysisPayload(data, {
       id: analysisId, sourceKind, sourceTitle, sourceLabel,
       aspectRatio, durationSec, modelUsed,
@@ -921,7 +921,7 @@ export class AdaptService {
       throw new RemakeError(422, 'INVALID_MEDIA', '无法解析角色参考图，请换一张清晰的正面人像图。');
     });
     return {
-      photoUrl: `/api/remake/adapt/${encodeURIComponent(id)}/media/${outName}`,
+      photoUrl: publicApiUrl(`/api/remake/adapt/${encodeURIComponent(id)}/media/${outName}`),
     };
   }
 

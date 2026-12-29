@@ -10,8 +10,8 @@ function chinese(deps: McpDeps): boolean {
 
 export function accountHint(deps: McpDeps): string {
   return chinese(deps)
-    ? `调用 opentv_account_login 登录 OpenDesign，或在 ${BRAND.displayName} 设置 → 模型供应商（/settings/providers）配置自带 API Key。`
-    : `Call opentv_account_login to sign in to OpenDesign, or add your own API key in ${BRAND.displayName} Settings → Model Providers (/settings/providers).`;
+    ? `在 ${BRAND.displayName} 设置 → 模型供应商（/settings/providers）配置 API Key。`
+    : `Add an API key in ${BRAND.displayName} Settings → Model Providers (/settings/providers).`;
 }
 
 export function needsLogin(error: unknown): boolean {
@@ -70,21 +70,21 @@ export async function accountResult(deps: McpDeps, login: boolean) {
       : 'Local vela was not found. Install @powerformer/vela-cli and retry.');
   }
   if (reason === 'cancelled') {
-    throw new Error('Vela authorization was cancelled. Call opentv_account_login to start again.');
+    throw new Error('Vela authorization was cancelled. Sign-in is disabled in this build; configure an API key in Settings → Model Providers.');
   }
   if (reason === 'network_error') {
-    throw new Error('The vela authorization request failed. Check your connection and retry opentv_account_login.');
+    throw new Error('The vela authorization request failed. Check your connection and retry.');
   }
   if (reason === 'timeout' || account.error === 'timeout') {
     throw new Error(zh
-      ? '等待 vela 授权链接超时，请重试 opentv_account_login。'
-      : 'Timed out waiting for the vela authorization link. Retry opentv_account_login.');
+      ? '等待 vela 授权链接超时，请请重试。'
+      : 'Timed out waiting for the vela authorization link. Please retry.');
   }
   const authUrl = authorizationUrl(account.authUrl);
   if (!summary.pending || !authUrl) {
     throw new Error(zh
-      ? '本地 vela 未返回可用的授权链接。请检查 @powerformer/vela-cli 和网络，再调用 opentv_account_login。'
-      : 'Local vela did not provide a usable authorization link. Check @powerformer/vela-cli and your connection, then retry opentv_account_login.');
+      ? '本地 vela 未返回可用的授权链接。请检查 @powerformer/vela-cli 和网络，请重试。'
+      : 'Local vela did not provide a usable authorization link. Check @powerformer/vela-cli and your connection, then retry.');
   }
   return {
     ...summary,

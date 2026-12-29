@@ -6,6 +6,7 @@ import RiPulseLine from 'open-design-ui/icons/pulse-line';
 import RiSparkling2Line from 'open-design-ui/icons/sparkling-2-line';
 import RiUserLine from 'open-design-ui/icons/user-line';
 import { cn } from 'open-design-ui/cn';
+import { productMediaUrl } from '@/api/transport';
 import type { MaterialCategory, MaterialPreset } from '@shared/types';
 
 export interface MaterialVisualPreviewProps {
@@ -361,7 +362,7 @@ export const MaterialVisualPreview: React.FC<MaterialVisualPreviewProps> = ({
         <div className={cn('otv-material-visual-card', className)} aria-hidden="true">
           {charStill ? (
             <>
-              <img src={charStill} alt="" loading="lazy" draggable={false} />
+              <img src={productMediaUrl(charStill)} alt="" loading="lazy" draggable={false} />
               <div className="otv-material-visual-scrim" />
             </>
           ) : (
@@ -376,7 +377,7 @@ export const MaterialVisualPreview: React.FC<MaterialVisualPreviewProps> = ({
         <div className={cn('otv-material-visual-card', className)} aria-hidden="true">
           {styleCover ? (
             <>
-              <img src={styleCover} alt="" loading="lazy" draggable={false} />
+              <img src={productMediaUrl(styleCover)} alt="" loading="lazy" draggable={false} />
               <div className="otv-material-visual-scrim" />
             </>
           ) : (

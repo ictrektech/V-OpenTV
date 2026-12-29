@@ -39,7 +39,7 @@ import RiThumbUpLine from 'open-design-ui/icons/thumb-up-line';
 import RiTimeLine from 'open-design-ui/icons/time-line';
 import RiToolsLine from 'open-design-ui/icons/tools-line';
 import RiUserLine from 'open-design-ui/icons/user-line';
-import { buildAssetUrl } from '@shared/asset-urls';
+import { buildAssetUrl } from '@shared/asset-urls'; import { appApiBase } from '@/utils/basePath'; import { withVosToken } from '@/utils/vosAuth';
 import { ComposerAttachmentTray, FileKindIcon } from '@/components/common/ComposerAttachmentTray';
 import type {
   AgentApproval,
@@ -1082,7 +1082,7 @@ const UserMessageBubble = React.memo<{
         kind: att.kind,
         mimeType: att.mimeType,
         sizeBytes: att.sizeBytes,
-        previewUrl: buildAssetUrl(projectId, att),
+        previewUrl: withVosToken(buildAssetUrl(projectId, att, appApiBase)),
       })),
     [attachments, projectId],
   );

@@ -1,6 +1,7 @@
 import { Hono, type Context } from 'hono';
 import { multipartRoutes } from '../request-guard.ts';
 import type { RegisterRemakeRoutesOptions } from './routes.ts';
+import { runWithVosRequestIdentity } from '../vos-auth.ts';
 
 // One service pair per server, shared by Studio and MCP even on concurrent first requests.
 export function lazyRemake(options: RegisterRemakeRoutesOptions) {
@@ -27,7 +28,7 @@ export function lazyRemake(options: RegisterRemakeRoutesOptions) {
 }
 
 export function mountLazyRemake(app: Hono, load: ReturnType<typeof lazyRemake>) {
-  const dispatch = async (c: Context) => (await load()).app.fetch(c.req.raw, c.env);
+  const dispatch = (c: Context) => runWithVosRequestIdentity(c.req.raw, async () => (await load()).app.fetch(c.req.raw, c.env));
   app.all('/api/remake/*', dispatch);
   // guardApiRequests checks the last matched pattern before dispatch. Preserve
   // the specific upload patterns even while the inner router is still cold.

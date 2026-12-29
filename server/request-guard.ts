@@ -135,15 +135,16 @@ function rejectSource(c: Context) {
   return c.json({ error: 'Forbidden request source' }, 403);
 }
 
-export function guardApiRequests(hosted: boolean, trustedOrigins?: readonly string[]): MiddlewareHandler {
+export function guardApiRequests(hosted: boolean, trustedOrigins?: readonly string[], trustProxy = false): MiddlewareHandler {
   const origins = trustedOrigins && new Set(trustedOrigins.map(httpOrigin).filter(origin => origin !== undefined));
+  const trusted = hosted || trustProxy;
   return async (c, next) => {
     if (c.req.method === 'OPTIONS') return next();
     if (c.req.method === 'GET' || c.req.method === 'HEAD') {
-      if (hosted || localRequestPort(c.req.raw, peerSocket(c))) return next();
+      if (trusted || localRequestPort(c.req.raw, peerSocket(c))) return next();
       return rejectSource(c);
     }
-    if (!trustedSource(c.req.raw, peerSocket(c), hosted, origins)) {
+    if (!trustedSource(c.req.raw, peerSocket(c), trusted, origins)) {
       return rejectSource(c);
     }
     const pattern = routePath(c, -1);

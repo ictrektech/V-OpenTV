@@ -10,6 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import lockfile from 'proper-lockfile';
+import { vosScopedPath } from '../vos-auth.ts';
 import {
   ALLOWED_SKILL_FILE_EXTENSIONS,
   ALLOWED_SKILL_TEXT_EXTENSIONS,
@@ -402,8 +403,8 @@ export class SkillStore {
   readonly repoSkillsDir: string;
   readonly homeDir: string;
   readonly cacheDir: string;
-  readonly customSkillsDir: string;
-  readonly stateFilePath: string;
+  get customSkillsDir(): string { return vosScopedPath(path.join(this.homeDir, 'custom-skills')); }
+  get stateFilePath(): string { return vosScopedPath(path.join(this.homeDir, 'skills-state.json')); }
   private readonly env: NodeJS.ProcessEnv;
   private readonly fetcher: typeof fetch;
   private readonly configuredSourceMode: 'auto' | 'repository' | 'hosted';
@@ -432,9 +433,6 @@ export class SkillStore {
     this.repoSkillsDir = path.resolve(options.repoSkillsDir ?? path.join(skillResourcesRoot(), 'skills'));
     this.homeDir = path.resolve(options.homeDir ?? resolveOpenTvHome(this.env));
     this.cacheDir = path.join(this.homeDir, 'skills-cache');
-    this.customSkillsDir = path.join(this.homeDir, 'custom-skills');
-    this.stateFilePath = path.join(this.homeDir, 'skills-state.json');
-
     const rawMode = (options.sourceMode ?? this.env.OPENTV_SKILLS_SOURCE ?? 'auto').trim().toLowerCase();
     this.configuredSourceMode =
       rawMode === 'repository' || rawMode === 'hosted' ? rawMode : 'auto';

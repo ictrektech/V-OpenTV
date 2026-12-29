@@ -5,6 +5,7 @@ import RiDownload2Line from 'open-design-ui/icons/download-2-line';
 import RiFileCopyLine from 'open-design-ui/icons/file-copy-line';
 import RiLoader4Line from 'open-design-ui/icons/loader-4-line';
 import { buildAssetUrl } from '@shared/asset-urls';
+import { appApiBase } from '@/utils/basePath'; import { withVosToken } from '@/utils/vosAuth';
 import { api } from '@/api/client';
 import { FileKindIcon } from '@/components/common/ComposerAttachmentTray';
 import { useAppStore } from '@/store/useAppStore';
@@ -33,7 +34,7 @@ export const FilePreviewModal: React.FC<{ isZh?: boolean }> = ({ isZh = true }) 
 
   const visualKind = filePreview ? getFileVisualKind(filePreview.path) : 'file';
   const canReadText = filePreview ? isTextPreviewable(filePreview.path) : false;
-  const mediaUrl = filePreview ? buildAssetUrl(filePreview.projectId, filePreview.path) : '';
+  const mediaUrl = filePreview ? withVosToken(buildAssetUrl(filePreview.projectId, filePreview.path, appApiBase)) : '';
 
   useEffect(() => {
     if (!filePreview || !canReadText) {

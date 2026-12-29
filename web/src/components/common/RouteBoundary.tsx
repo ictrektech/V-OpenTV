@@ -18,6 +18,7 @@ import {
 } from '../../utils/lazyWithRetry';
 import { OpenTvBrandLoader } from './LoadingStates';
 import { recordClientDiagnosticError } from '../../diagnostics/clientDiagnostics';
+import { withBasePath } from '../../utils/basePath';
 
 export type BoundaryVariant =
   | 'page'
@@ -196,7 +197,7 @@ export class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, Route
     } else if (this.context) {
       navigateApp('/');
     } else {
-      window.location.assign('/');
+      window.location.assign(withBasePath('/'));
     }
   };
 

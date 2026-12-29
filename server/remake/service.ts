@@ -14,6 +14,7 @@ import { buildAssetUrl, mimeTypeFromFilename, ProjectStore, writeJsonAtomic } fr
 import type { MediaGenerationResult, ProviderService } from '../providers/store.ts';
 import type { OpenTvTracker, RequestTrackingContext } from '../tracking.ts';
 import { RemakeError, videoLinkCapabilities } from './url-ingest.ts';
+import { publicApiPrefix, publicApiUrl } from '../public-base.ts';
 
 const samples = [
   {
@@ -39,7 +40,7 @@ const invalid = () => new RemakeError(400, 'INVALID_INPUT', 'Invalid remake requ
 const invalidMedia = () => new RemakeError(422, 'INVALID_MEDIA', 'Provide a valid video or portrait in a supported media format.');
 const portraitPattern = /^cast-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const assetKey = (a: AssetItem) => 'asset-' + createHash('sha256').update(JSON.stringify([a.projectId, a.relativePath])).digest('hex');
-const portraitUrl = (id: string) => `/api/remake/library/${id}/image`;
+const portraitUrl = (id: string) => publicApiUrl(`/api/remake/library/${id}/image`);
 
 async function temporary<T>(fn: (dir: string) => Promise<T>) {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'opentv-remake-'));
@@ -61,8 +62,8 @@ export class RemakeService {
 
   listSamples(): RemakeSample[] {
     return samples.map(({ dir, ...s }) => ({
-      ...s, durationSec: 10.2, coverUrl: `/api/remake/sample-media/${s.id}/cover`,
-      videoUrl: `/api/remake/sample-media/${s.id}/video`,
+      ...s, durationSec: 10.2, coverUrl: publicApiUrl(`/api/remake/sample-media/${s.id}/cover`),
+      videoUrl: publicApiUrl(`/api/remake/sample-media/${s.id}/video`),
     }));
   }
 
@@ -150,7 +151,7 @@ export class RemakeService {
       items.push({
         id: assetKey(a), name: path.basename(a.name), projectId: a.projectId, assetId: a.id, source: 'asset',
         kind: a.category === 'item' ? 'prop' : a.category === 'scene' || a.category === 'character' ? a.category : 'image',
-        imageUrl: buildAssetUrl(a.projectId, a.relativePath), prompt: a.prompt ?? '',
+        imageUrl: buildAssetUrl(a.projectId, a.relativePath, publicApiPrefix()), prompt: a.prompt ?? '',
       });
     }
     for (const m of materials) {

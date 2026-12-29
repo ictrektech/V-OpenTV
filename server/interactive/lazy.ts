@@ -1,6 +1,7 @@
 import { Hono, type Context } from 'hono';
 import { hostedApiPrefix, standaloneApiPrefix } from '../../shared/api-prefix.ts';
 import type { RegisterInteractiveRoutesOptions } from './routes.ts';
+import { runWithVosRequestIdentity } from '../vos-auth.ts';
 
 // One interactive router per server, shared even on concurrent first requests.
 export function lazyInteractive(options: RegisterInteractiveRoutesOptions) {
@@ -18,7 +19,7 @@ export function lazyInteractive(options: RegisterInteractiveRoutesOptions) {
 }
 
 export function mountLazyInteractive(app: Hono, load: ReturnType<typeof lazyInteractive>) {
-  const dispatch = async (c: Context) => (await load()).app.fetch(c.req.raw, c.env);
+  const dispatch = (c: Context) => runWithVosRequestIdentity(c.req.raw, async () => (await load()).app.fetch(c.req.raw, c.env));
   for (const prefix of [standaloneApiPrefix, hostedApiPrefix]) {
     app.all(`${prefix}/interactive/*`, dispatch);
     app.all(`${prefix}/projects/:projectId/interactive`, dispatch);

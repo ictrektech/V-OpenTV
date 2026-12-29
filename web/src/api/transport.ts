@@ -5,6 +5,8 @@ import { shellFetch, type ShellSdk } from '@opendesignai/shell-sdk';
 import { hostedApiPrefix, standaloneApiPrefix } from '../../../shared/api-prefix.ts';
 import { localStartupRead, waitForProxyOrAbort } from '../../../shared/desktop-startup.ts';
 import { abortJobRequests } from './job-poll.ts';
+import { appBasePath, withBasePath } from '../utils/basePath.ts';
+import { clearVOSAuthCache, getVOSAccessToken, withVosToken } from '../utils/vosAuth.ts';
 
 interface ApiMount {
   manifest: { name: string };
@@ -66,15 +68,18 @@ export function mountApi({ manifest, sdk, account }: ApiMount): () => void {
   };
 }
 
-export function apiUrl(path = ''): string {
-  const prefix = mounted === undefined ? standaloneApiPrefix : hostedApiPrefix;
-  for (const base of [hostedApiPrefix, standaloneApiPrefix]) {
+export const standaloneApiBase = appBasePath + standaloneApiPrefix;
+
+export function apiUrl(path = '', options?: { mediaToken?: boolean }): string {
+  const prefix = mounted === undefined ? standaloneApiBase : hostedApiPrefix;
+  for (const base of [hostedApiPrefix, standaloneApiBase, standaloneApiPrefix]) {
     if (path.startsWith(base) && /^[/?#]?$/.test(path.charAt(base.length))) {
       path = path.slice(base.length);
       break;
     }
   }
-  return path && !/^[/?#]/.test(path) ? prefix + '/' + path : prefix + path;
+  const url = path && !/^[/?#]/.test(path) ? prefix + '/' + path : prefix + path;
+  return options?.mediaToken === false ? url : withVosToken(url);
 }
 
 // A rejected operation does not necessarily mean the session expired. The
@@ -121,20 +126,34 @@ let waitForProxy = !mountedBuild && typeof document !== 'undefined' && document.
 
 export async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
   const host = mounted;
-  const url = apiUrl(path);
+  const url = apiUrl(path, { mediaToken: false });
   if (host === undefined) {
     // Pending background reads could otherwise occupy every Chromium HTTP/1
     // connection before the project, its JS chunks or the orb can load.
     if (!mountedBuild && waitForProxy && (!init?.method || init.method === 'GET') &&
-        !localStartupRead(url.slice(standaloneApiPrefix.length).split('?')[0])) {
-      pendingProxy ??= standaloneFetch(apiUrl('/health?media=0&waitForProxy=1'), { cache: 'no-store' })
+        !localStartupRead(url.slice(standaloneApiBase.length).split('?')[0])) {
+      pendingProxy ??= standaloneFetch(apiUrl('/health?media=0&waitForProxy=1', { mediaToken: false }), { cache: 'no-store' })
         .then(response => response.body?.cancel())
         .catch(() => { /* fail-open: the server still gates every remote operation */ })
         .finally(() => { waitForProxy = false; });
       await waitForProxyOrAbort(pendingProxy, init?.signal);
       init?.signal?.throwIfAborted();
     }
-    return standaloneFetch(url, init);
+    const token = await getVOSAccessToken();
+    const send = (accessToken: string | null) => {
+      const headers = new Headers(init?.headers);
+      if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`);
+      return standaloneFetch(url, { ...init, headers });
+    };
+    let response = await send(token);
+    const replayable = !(typeof ReadableStream !== 'undefined' && init?.body instanceof ReadableStream);
+    if (response.status === 401 && token && replayable) {
+      await response.body?.cancel().catch(() => {});
+      clearVOSAuthCache();
+      const refreshed = await getVOSAccessToken();
+      if (refreshed) response = await send(refreshed);
+    }
+    return response;
   }
   if (host === null) throw new DOMException(`${BRAND.displayName} API unmounted`, 'AbortError');
   const signal = init?.signal ? AbortSignal.any([host.requests.signal, init.signal]) : host.requests.signal;
@@ -169,5 +188,6 @@ export function canOpenEvents(): boolean {
 }
 
 export function productMediaUrl(path: string): string {
-  return isApiMounted() && /^\/(covers|stills)\//.test(path) ? apiUrl(path) : path;
+  if (!/^\/(covers|stills)\//.test(path)) return path;
+  return isApiMounted() ? apiUrl(path) : withBasePath(path);
 }

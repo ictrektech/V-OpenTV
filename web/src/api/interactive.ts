@@ -11,6 +11,7 @@ import type {
   StoryNodeGenerateResult, StoryVideoRenderResult, ValidationReport,
 } from '@shared/interactive-types';
 import { apiFetch, apiUrl } from './transport';
+import { withVosToken } from '../utils/vosAuth';
 
 export type StoryMutationResponse = { story: InteractiveStoryDocument; validation: ValidationReport };
 type StoryList = { stories: InteractiveStorySummary[] };
@@ -35,7 +36,7 @@ export class InteractiveExportBlockedError extends Error {
 }
 
 export function storyMediaUrl(projectId: string, path?: string, url?: string) {
-  return buildAssetUrl(projectId, { relativePath: path || '', url }, apiUrl());
+  return withVosToken(buildAssetUrl(projectId, { relativePath: path || '', url }, apiUrl('', { mediaToken: false })));
 }
 
 function collection(projectId: string) {

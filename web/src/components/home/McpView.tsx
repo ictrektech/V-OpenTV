@@ -51,14 +51,6 @@ const CATEGORY_LABELS: Record<ToolFilterCategory, { zh: string; en: string }> = 
 };
 
 const TOOL_ZH_SUMMARY: Record<string, { summary: string; keywords: string }> = {
-  opentv_account_login: {
-    summary: '获取 OpenDesign 浏览器授权链接，重复调用可继续当前登录。',
-    keywords: '登录 账号 授权 login OpenDesign',
-  },
-  opentv_account_status: {
-    summary: '检查 OpenDesign 登录状态、自带密钥配置和浏览器确认进度。',
-    keywords: '登录 账号 状态 密钥 BYOK OpenDesign',
-  },
   opentv_doctor: {
     summary: '检查本机环境、模型供应商、FFmpeg/FFprobe 与项目目录就绪状态（自动脱敏）。',
     keywords: '诊断 自检 环境 健康 检查 doctor ffmpeg',
@@ -796,6 +788,28 @@ export function McpView() {
       {failedHosts.length > 0 && (
         <Alert variant="warning" data-testid="mcp-sync-failures" className="w-full"
           title={failedHosts.join(', ')} description={syncNotice?.ok === false ? syncNotice.message : t.plugins.syncRetry} action={syncButton} />
+      )}
+
+      {mcpConfig?.vosMode && (
+        <Alert
+          variant="info"
+          className="w-full"
+          data-testid="mcp-vos-agents"
+          title={
+            isZh
+              ? mcpConfig.vosAgents?.length
+                ? `已发现 ViviAgent：${mcpConfig.vosAgents.map(agent => `${agent.label} (${agent.engine})`).join('、')}`
+                : '未检测到已安装的 ViviAgent'
+              : mcpConfig.vosAgents?.length
+                ? `Detected ViviAgent: ${mcpConfig.vosAgents.map(agent => `${agent.label} (${agent.engine})`).join(', ')}`
+                : 'No installed ViviAgent detected'
+          }
+          description={
+            isZh
+              ? `VOS 模式仅显示本机已安装的 Agent，MCP 端点：${mcpConfig.endpoint}`
+              : `VOS mode lists only Agents installed on this device. MCP endpoint: ${mcpConfig.endpoint}`
+          }
+        />
       )}
 
       {/* Master-Detail Setup Card */}

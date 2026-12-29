@@ -3,6 +3,8 @@ import * as z from 'zod';
 import { hostedApiPrefix, standaloneApiPrefix } from '../../shared/api-prefix.ts';
 import { NodeValidationError } from '../../shared/node-validation.ts';
 import { sanitizeProviderErrorMessage } from '../../shared/provider-errors.ts';
+import { withVosMediaToken } from '../public-base.ts';
+import { tokenForVosRequest } from '../vos-auth.ts';
 import type { ProjectStore } from '../projects/store.ts';
 import type { TemplateStore } from '../projects/templates.ts';
 import { MissingProviderCredentialsError } from '../providers/errors.ts';
@@ -38,15 +40,19 @@ async function body(context: Context) {
 
 function rewriteHostedUrls<T>(value: T, context: Context): T {
   const prefix = context.req.path.startsWith(`${hostedApiPrefix}/`) ? hostedApiPrefix : standaloneApiPrefix;
-  if (prefix === standaloneApiPrefix) return value;
-  const rewrite = (raw?: string) =>
-    raw && raw.startsWith(`${standaloneApiPrefix}/`) ? `${prefix}${raw.slice(standaloneApiPrefix.length)}` : raw;
+  const token = tokenForVosRequest(context.req.raw);
+  const rewrite = (raw?: string) => {
+    if (!raw) return raw;
+    const rebased = prefix !== standaloneApiPrefix && raw.startsWith(`${standaloneApiPrefix}/`)
+      ? `${prefix}${raw.slice(standaloneApiPrefix.length)}` : raw;
+    return withVosMediaToken(rebased, token);
+  };
   const walk = (item: unknown): unknown => {
     if (!item || typeof item !== 'object') return item;
     if (Array.isArray(item)) return item.map(walk);
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(item)) {
-      if ((k === 'url' || k === 'posterUrl' || k === 'audioUrl' || k === 'coverUrl' || k === 'referenceUrl' || k === 'previewVideoUrl') && typeof v === 'string') {
+      if ((k === 'url' || k === 'posterUrl' || k === 'audioUrl' || k === 'coverUrl' || k === 'referenceUrl' || k === 'previewVideoUrl' || k === 'imageUrl') && typeof v === 'string') {
         out[k] = rewrite(v);
       } else {
         out[k] = walk(v);
