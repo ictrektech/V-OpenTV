@@ -386,7 +386,10 @@ update_feishu_cell() {
 
 update_feishu() {
   local tag="$1"
-  [[ -n "${FEISHU_SPREADSHEET_TOKEN}" ]] || die "FEISHU_SPREADSHEET_TOKEN is not set (use --no-feishu to skip)"
+  if [[ -z "${FEISHU_SPREADSHEET_TOKEN}" && -f "${FEISHU_CONFIG_FILE}" ]]; then
+    FEISHU_SPREADSHEET_TOKEN="$(read_feishu_field "feishu_spreadsheet_token" 2>/dev/null || true)"
+  fi
+  [[ -n "${FEISHU_SPREADSHEET_TOKEN}" ]] || die "FEISHU_SPREADSHEET_TOKEN is not set in env or feishu_spreadsheet_token in ${FEISHU_CONFIG_FILE} (use --no-feishu to skip)"
   local app_id app_secret token sheet_id date_row sheet_title
 
   if [[ ! -f "${FEISHU_CONFIG_FILE}" ]]; then
