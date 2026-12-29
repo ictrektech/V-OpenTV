@@ -33,7 +33,7 @@ V-OpenTV（OpenTV）的 VOS 交付定义。应用 ID `com.ictrek.v-opentv`，仓
 
 1. 校验 tag 版本与 `VERSION` 一致；
 2. `package.sh` 从飞书发布表读取 `v-opentv` 列最新镜像 tag，渲染 compose 与清单，生成 pull 模式安装包；
-3. 创建公开 Release `v<版本>` 并上传安装包；
+3. 在已推送的 `vos-v-opentv-v<版本>` tag 上创建 GitHub Release 并上传安装包（不占用上游 `vX.Y.Z` tag）；
 4. 把安装包推送到 VOS App Store（缺少凭据会导致商店任务失败）。
 
 CI 不构建镜像；发布前必须先在构建机上跑 `build_image.sh` 并确认飞书写入成功。

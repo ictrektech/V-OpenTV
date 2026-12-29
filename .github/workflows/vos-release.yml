@@ -68,10 +68,9 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
-          public_tag="v${VERSION}"
-          previous="$(git tag --list 'v*' --sort=-creatordate | grep -vx "$public_tag" | head -1 || true)"
+          previous="$(git tag --list 'vos-v-opentv-v*' --sort=-creatordate | grep -vx "$RELEASE_TAG" | head -1 || true)"
           {
-            echo "Pull-mode VOS app package for com.ictrek.v-opentv."
+            echo "Pull-mode VOS app package for com.ictrek.v-opentv (version ${VERSION})."
             echo
             if [[ -n "$previous" ]]; then
               echo "Changes since ${previous}:"
@@ -88,14 +87,9 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
-          public_tag="v${VERSION}"
-          if ! git ls-remote --exit-code --tags origin "refs/tags/${public_tag}" >/dev/null 2>&1; then
-            git tag "$public_tag" HEAD
-            git push origin "$public_tag"
-          fi
-          gh release create "$public_tag" "ictrek.app/dist/v_opentv_${VERSION}_pull.tar" \
+          gh release create "$RELEASE_TAG" "ictrek.app/dist/v_opentv_${VERSION}_pull.tar" \
             --verify-tag --latest \
-            --title "$public_tag" \
+            --title "v_opentv ${VERSION}" \
             --notes-file release-notes.md
 
       - name: Open VOS App Store SSH tunnel
