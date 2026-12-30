@@ -334,7 +334,11 @@ Path(dst).write_text(text, encoding="utf-8")
 PY
 }
 
-for f in manifest.yml configs.yml routers.yml README.zh-CN.md README.en.md; do
+readme_files=(
+  README.zh-CN.md README.zh-TW.md README.en.md
+  README.ja.md README.ko.md README.fr.md README.ru.md
+)
+for f in manifest.yml configs.yml routers.yml "${readme_files[@]}"; do
   [[ -f "${SRC_DIR}/${f}" ]] || die "missing source file: src/${f}"
   render_text "${SRC_DIR}/${f}" "${STAGE_DIR}/${f}"
 done
@@ -350,9 +354,8 @@ text_files=(
   "${STAGE_DIR}/configs.yml"
   "${STAGE_DIR}/routers.yml"
   "${STAGE_DIR}/docker-compose.yml"
-  "${STAGE_DIR}/README.zh-CN.md"
-  "${STAGE_DIR}/README.en.md"
   "${STAGE_DIR}/.env"
+  "${readme_files[@]/#/${STAGE_DIR}/}"
 )
 for f in "${text_files[@]}"; do
   if grep -qE '__[A-Z0-9_]+__' "$f"; then
@@ -408,7 +411,7 @@ head -c 8 "${STAGE_DIR}/icon.png" | grep -q $'\x89PNG' || die "icon.png is not a
 # --- assemble the package ---------------------------------------------------
 tar czf "${DIST_DIR}/app.tar.gz" -C "${STAGE_DIR}" \
   .env manifest.yml docker-compose.yml configs.yml routers.yml icon.png \
-  README.zh-CN.md README.en.md v-opentv
+  "${readme_files[@]}" v-opentv
 cp "${DIST_DIR}/app.tar.gz" "${PACKAGE_ROOT}/app.tar.gz"
 
 package="${DIST_DIR}/${APP_NAME}_${version}_pull.tar"
