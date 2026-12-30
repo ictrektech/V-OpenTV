@@ -1,4 +1,5 @@
 import updateCacheText from './update-cache-text.json' with { type: 'json' };
+import storageExtra from './storage-extra.json' with { type: 'json' };
 
 export { storageGroups, type StorageGroup, type StorageRow, type StorageCommand, type StorageAction } from './storage-contract.ts';
 
@@ -14,7 +15,7 @@ export function formatStorage(bytes: number, locale: string, partial = false) {
   return (partial ? '≥ ' : '') + known.toLocaleString(locale, { maximumFractionDigits: 1 }) + ' ' + units[unit];
 }
 
-export const storageText = {
+const baseStorageText = {
   'zh-CN': {
     ...updateCacheText['zh-CN'],
     title: '存储与缓存', projects: '项目与媒体', models: 'MiniMax H3 和 OpenSkydive 本地权重', templates: '模板包缓存',
@@ -50,5 +51,6 @@ export const storageText = {
     partial: '일부 파일은 보호되어 있거나 읽을 수 없습니다', failure: '작업을 완료하지 못했습니다. 로컬 모델 작업을 중지하고 새로고침한 후 다시 시도하세요.',
     hint: '로컬 프로젝트 폴더만 집계합니다. 링크와 식별되지 않은 파일은 삭제하지 않습니다.',
     warning: '이 작업은 취소할 수 없습니다.', modelWarning: '로컬 MiniMax H3 및 OpenSkydive 모델 파일을 삭제합니다. 다시 사용하려면 다시 다운로드해야 합니다. 연결된 폴더와 사용자 지정 폴더는 유지됩니다.',
-  },
+  }
 };
+export const storageText = { ...baseStorageText, ...storageExtra };

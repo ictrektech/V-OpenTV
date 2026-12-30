@@ -23,4 +23,8 @@
     "updateFailure": "업데이트 캐시를 지울 수 없습니다. 확인이 끝나거나 다운로드한 업데이트를 설치한 후 다시 시도하세요.",
     "openUpdateFailure": "업데이트 캐시 폴더를 열 수 없습니다. 새로 고침 후 다시 시도하세요."
   }
+,
+  "zh-TW": {"updates": "更新快取", "clearUpdates": "清除更新快取", "updateFailure": "無法清除更新快取。請等待檢查完成或安裝待處理更新後再試。", "openUpdateFailure": "無法開啟更新快取資料夾。請重新整理後再試。"},
+  "fr-FR": {"updates": "Cache de mises à jour", "clearUpdates": "Vider le cache de mises à jour", "updateFailure": "Impossible de vider le cache de mises à jour. Attendez la fin de la vérification ou installez les mises à jour en attente puis réessayez.", "openUpdateFailure": "Impossible d’ouvrir le dossier du cache de mises à jour. Actualisez et réessayez."},
+  "ru-RU": {"updates": "Кэш обновлений", "clearUpdates": "Очистить кэш обновлений", "updateFailure": "Не удалось очистить кэш обновлений. Дождитесь завершения проверки или установите ожидающие обновления и повторите попытку.", "openUpdateFailure": "Не удалось открыть папку кэша обновлений. Обновите и повторите попытку."}
 }

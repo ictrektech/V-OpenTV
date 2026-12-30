@@ -1,7 +1,7 @@
+import { withLocaleFallback } from '../../../shared/i18n-fallback.ts';
 import type { ScultaStatus } from '../../../shared/sculta.ts';
-import type { Locale } from './locale.ts';
 
-export const scultaSetup = {
+export const scultaSetup = withLocaleFallback({
   'en-US': {
     storage: 'Cannot write to the project. Check folder permissions and free disk space, then try again.',
     ready: 'Offline modeling ready',
@@ -33,5 +33,5 @@ export const scultaSetup = {
     blocked: '모델링 도구가 차단되었습니다. 파일 권한과 보안 소프트웨어의 차단 기록을 확인한 후 다시 시도하세요.',
     version: '모델링 도구 버전이 호환되지 않습니다. 데스크톱 앱을 다시 설치한 후 다시 시도하세요.',
     runtime: '모델링 도구를 시작할 수 없습니다. 보안 소프트웨어를 확인하고 데스크톱 앱을 복구한 후 다시 시도하세요.',
-  },
-} satisfies Record<Locale, Record<NonNullable<ScultaStatus['issue']> | 'ready', string>>;
+  }
+});

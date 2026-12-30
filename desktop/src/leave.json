@@ -59,4 +59,8 @@
       "초안을 영구 삭제하고 나가기"
     ]
   }
+,
+  "zh-TW": {"unknownTasks": "無法檢查正在執行的任務。退出可能會中斷它們。", "stopRestart": "停止並重新啟動", "leaveWarning": "無法驗證恢復草稿。未儲存的編輯將遺失且無法恢復。", "leaveButtons": ["留下", "不儲存並離開"], "draftWarning": "有可用的恢復草稿，但可能不包含最新編輯。丟棄後無法復原。", "draftButtons": ["留下", "保留草稿並離開", "永久丟棄並離開"]},
+  "fr-FR": {"unknownTasks": "Impossible de vérifier les tâches en cours. Quitter peut les interrompre.", "stopRestart": "Arrêter et redémarrer", "leaveWarning": "Aucun brouillon de récupération vérifié. Les modifications non enregistrées seront perdues.", "leaveButtons": ["Rester", "Quitter sans enregistrer"], "draftWarning": "Un brouillon de récupération est disponible. Il peut ne pas inclure vos dernières modifications.", "draftButtons": ["Rester", "Garder le brouillon et quitter", "Supprimer définitivement et quitter"]},
+  "ru-RU": {"unknownTasks": "Не удалось проверить запущенные задачи. Выход может прервать их.", "stopRestart": "Остановить и перезапустить", "leaveWarning": "Резервный черновик не найден. Несохранённые изменения будут потеряны.", "leaveButtons": ["Остаться", "Выйти без сохранения"], "draftWarning": "Доступен резервный черновик. Он может не содержать последних изменений.", "draftButtons": ["Остаться", "Сохранить черновик и выйти", "Удалить и выйти"]}
 }

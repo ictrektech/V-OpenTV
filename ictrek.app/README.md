@@ -7,7 +7,7 @@ V-OpenTV（OpenTV）的 VOS 交付定义。应用 ID `com.ictrek.v-opentv`，仓
 | 路径 | 用途 |
 | --- | --- |
 | `VERSION` | 发布版本，纯 semver（应用显示名 V-OpenTV） |
-| `src/manifest.yml` | 应用清单：ID、名称、架构、profiles、OAuth2 客户端、存储目录 |
+| `src/manifest.yml` | 应用清单：ID、名称、架构、profiles、OAuth2 客户端、存储目录、V-Scheduler 应用依赖 |
 | `src/configs.yml` | VOS 安装表单字段 |
 | `src/routers.yml` | 门户侧边栏入口 |
 | `src/docker-compose.yml` | AMD64 / ARM64 两套 CPU profile、Traefik 路由、`vos_default` 网络 |
@@ -93,10 +93,18 @@ PACKAGE_VERSION=0.1.0 ./ictrek.app/scripts/package.sh
 - 后端每次请求向 `VOS_OIDC_USERINFO_URL`（默认 `http://172.17.0.1:8105/v1000/oauth2/userinfo`，也可由 `VOS_HOST_GW_IP` / `VOS_API_GW_PORT_INTERNAL` 推导）校验令牌；缺失或无效返回 401。
 - 媒体、SSE 与下载 URL 使用短时 `token` 查询参数鉴权（仅 GET/HEAD 接受查询令牌，写操作必须带 Bearer 头）。
 - 工程归属记录在 `/data/projects/.vos-owners.json`；工程、资产、草稿、素材、remake 库与互动故事按 VOS 用户隔离。
-- 语言默认跟随 VOS 门户（优先 `window.vos_platform.getState()` + `locale-change` 事件，旧门户用同源 localStorage 兜底），用户在应用内手动选语言后以用户选择为准，选回“跟随系统”继续跟随 VOS。
+- 语言默认跟随 VOS 门户（优先 `window.vos_platform.getState()` + `locale-change` 事件，旧门户用同源 localStorage 兜底），语言下拉里该项显示为“跟随 VOS”；用户手动选具体语言后以用户选择为准，选回“跟随 VOS”即恢复联动（刷新后仍保持跟随）。
 - 前端在 store 初始化前先通过 VOS Fastpath 获取 token（有超时兜底），避免首批请求无 token 401。
 - 本地模式（`VOS_MODE=false`）固定使用本机目录，行为与上游 OpenTV 单用户版一致。
 - 模型提供方配置、API Key、用户偏好设置、自定义模板与自定义技能登记同样按账号隔离，存储在各账号独立的配置目录中。
+
+## 界面语言
+
+支持 `zh-CN`、`zh-TW`、`en-US`、`ja-JP`、`ko-KR`、`fr-FR`、`ru-RU` 七种界面语言（与 VOS 门户语言对齐）。默认四语言字典随主包加载；`zh-TW`、`fr-FR`、`ru-RU` 字典按语言拆成懒加载 chunk，只在选中或 VOS 切到该语言时加载，不影响默认四语言的启动体积。新增语言的次要错误提示等未翻译文案会回退英文。
+
+## V-Scheduler 依赖
+
+`src/manifest.yml` 声明了 `dependencies.apps`：`com.ictrek.v-scheduler`（`version: "*"`，`optional: false`）。商店用 Rust semver 解析版本范围，不支持 `"latest"`；`"*"` 匹配任意已发布版本，安装 V-OpenTV 时会一并要求 V-Scheduler。服务端通过 `V_SCHEDULER_URL`（默认 `http://v-scheduler:8080`）和当前 VOS 用户令牌访问其模型目录与推理接口。
 
 ## 中央发布器上架 VOS App Store
 

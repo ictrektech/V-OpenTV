@@ -8,6 +8,10 @@
     "en-US": "The video request was rejected. No new order was placed.",
     "ja-JP": "動画のリクエストが拒否されました。新たな注文は行われていません。",
     "ko-KR": "동영상 요청이 거부되었습니다. 새 주문은 접수되지 않았습니다."
+  ,
+    "zh-TW": "影片請求被拒絕，未建立新訂單。",
+    "fr-FR": "La demande vidéo a été refusée. Aucune nouvelle commande n’a été créée.",
+    "ru-RU": "Видеозапрос отклонён. Новый заказ не создан."
   },
   "videoDownloadFailed": {
     "zh-CN": "视频已生成但下载失败，可恢复或重试",

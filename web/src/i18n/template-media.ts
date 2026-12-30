@@ -1,7 +1,8 @@
+import { withLocaleFallback } from '../../../shared/i18n-fallback.ts';
 import { templateMediaErrors } from '../../../shared/template-media-errors.ts';
 import type { Locale } from './locale.ts';
 
-const messages = {
+const messages = withLocaleFallback({
   'en-US': {
     source: 'Source asset not found.',
     upload: 'Uploaded file is empty or exceeds the 50 MB limit.',
@@ -39,7 +40,7 @@ const messages = {
     large: '템플릿 미디어 파일은 각각 256MB 이하여야 합니다.',
     download: '템플릿 미디어를 다운로드하거나 저장하지 못했습니다. 링크, 네트워크 연결, 디스크 공간을 확인한 후 다시 시도하세요.',
   },
-};
+});
 
 const zhFallbacks: Array<[RegExp, string]> = [
   [/^failed\s+to\s+(instantiate|open)\s+template$/i, '打开模板失败，请稍后重试'],

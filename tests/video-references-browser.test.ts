@@ -9,6 +9,8 @@ import { getTranslations } from '../web/src/i18n/index.ts';
 import { browserTestConfig, resolveChromeBinary } from './helpers/browser.ts';
 import { createTv104Fixture } from './helpers/opendesign-workspace-fixture.ts';
 
+await (await import('../web/src/i18n/extra.ts')).loadAllExtraDictionaries();
+
 async function selectShot(page: Page) {
   const node = '.react-flow__node[data-id="shot"]';
   // The initial fit animation moves the dock under a pending pointer click.

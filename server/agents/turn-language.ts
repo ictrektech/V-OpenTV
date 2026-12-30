@@ -8,8 +8,9 @@ import chinese from './turn-summary.zh-CN.json' with { type: 'json' };
 
 export type TurnLocale = Exclude<UiLocale, 'system'>;
 
-const translations = { 'zh-CN': chinese, 'en-US': english, 'ja-JP': japanese, 'ko-KR': korean };
-const names = { 'zh-CN': 'Chinese', 'ja-JP': 'Japanese', 'ko-KR': 'Korean', 'en-US': 'English' };
+import { withLocaleFallback } from '../../shared/i18n-fallback.ts';
+const translations = withLocaleFallback({ 'zh-CN': chinese, 'en-US': english, 'ja-JP': japanese, 'ko-KR': korean });
+const names: Record<string, string> = { 'zh-CN': 'Chinese', 'zh-TW': 'Traditional Chinese', 'ja-JP': 'Japanese', 'ko-KR': 'Korean', 'en-US': 'English', 'fr-FR': 'French', 'ru-RU': 'Russian' };
 
 export function concreteLocale(value: unknown) {
   const locale = parseUiLocale(value);

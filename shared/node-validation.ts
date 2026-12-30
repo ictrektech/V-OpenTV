@@ -46,7 +46,7 @@ export type NormalizedAudioMode =
   | 'text-to-sfx'
   | 'text-to-music';
 
-export type NodeValidationLocale = 'zh-CN' | 'en-US' | 'ja-JP' | 'ko-KR';
+export type NodeValidationLocale = 'zh-CN' | 'zh-TW' | 'en-US' | 'ja-JP' | 'ko-KR' | 'fr-FR' | 'ru-RU';
 
 export type NodeValidationReasonCode =
   | 'text_missing_input'
@@ -393,8 +393,8 @@ export function formatMediaInputDiagnostics(
 
 const hasReferenceCopy = (code: string): code is keyof typeof referenceLinkCopy => Object.hasOwn(referenceLinkCopy, code);
 export function validationMessage(code: NodeValidationReasonCode, locale: NodeValidationLocale): string {
-  if (code === 'video_ref_single_image') return singleImage[locale];
-  if (hasReferenceCopy(code)) return referenceLinkCopy[code][locale];
+  if (code === 'video_ref_single_image') return (singleImage as Record<string, string>)[locale] ?? singleImage['en-US'];
+  if (hasReferenceCopy(code)) return (referenceLinkCopy[code] as Record<string, string>)[locale] ?? referenceLinkCopy[code]['en-US'];
   const entry = VALIDATION_MESSAGES[code];
   return entry[locale] ?? (locale !== 'zh-CN' ? entry.en : entry.zh);
 }
@@ -406,7 +406,7 @@ export function imageReferenceModelError(
 ): string | undefined {
   if (model.modality !== 'image' || normalizeImageMode(mode, model.id) === 'upscale') return;
   const textOnly = model.supportedModes?.length === 1 && model.supportedModes[0] === 'text-to-image' && !model.supportsReferenceImages;
-  if (model.compatible && (textOnly || model.capabilities?.supportsImageEdits === false)) return editCopy[locale][editFailure(model).code];
+  if (model.compatible && (textOnly || model.capabilities?.supportsImageEdits === false)) return ((editCopy as Record<string, typeof editCopy['en-US']>)[locale] ?? editCopy['en-US'])[editFailure(model).code];
   if (textOnly) return validationMessage('image_reference_model_conflict', locale);
 }
 

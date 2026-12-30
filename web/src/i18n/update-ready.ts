@@ -38,6 +38,9 @@ const text = {
     status: (version: string) => `새 버전 ${version} 준비 완료`,
     region: '앱 업데이트',
   },
+  'zh-TW': { title: (version: string) => `${BRAND.displayName} ${version} 新版本已就緒`, body: '選擇「稍後」將在退出時自動更新。重啟前會儲存畫布；有生成或 Agent 任務在執行時會先提示您。', restart: '立即重啟更新', later: '稍後', skipVersion: '暫不更新此版本', status: (version: string) => `新版本 ${version} 已就緒`, region: '應用更新' },
+  'fr-FR': { title: (version: string) => `${BRAND.displayName} ${version} est prête`, body: 'Choisissez Plus tard pour mettre à jour à la fermeture. Votre canevas est enregistré et l’application attend la fin des générations en cours.', restart: 'Redémarrer pour mettre à jour', later: 'Plus tard', skipVersion: 'Ignorer cette version', status: (version: string) => `La version ${version} est prête à être installée`, region: 'Mise à jour de l’application' },
+  'ru-RU': { title: (version: string) => `${BRAND.displayName} ${version} готова`, body: 'Выберите «Позже», чтобы обновить при выходе. Холст будет сохранён, а при активной генерации приложение попросит подождать.', restart: 'Перезапустить и обновить', later: 'Позже', skipVersion: 'Пропустить эту версию', status: (version: string) => `Версия ${version} готова к установке`, region: 'Обновление приложения' },
 } satisfies Record<Locale, unknown>;
 
 export function updateReadyText(locale: string) {

@@ -22,5 +22,8 @@
     "dumpWarning": "덤프에 인증 정보와 프로젝트 내용이 포함될 수 있습니다. 지원팀에만 비공개로 공유하세요.",
     "redactedOnly": "민감한 정보를 제거한 데이터만",
     "withDumps": "덤프 포함"
-  }
+  },
+  "zh-TW": {"includeDumps": "包含記憶體傾印（更完整）", "dumpWarning": "診斷封存檔可能包含記憶體中的敏感資訊。僅在支援團隊要求時分享。", "redactedOnly": "僅脫敏日誌", "withDumps": "包含記憶體傾印"},
+  "fr-FR": {"includeDumps": "Inclure les dumps mémoire (plus complets)", "dumpWarning": "L’archive peut contenir des informations sensibles en mémoire. Partagez-la uniquement à la demande du support.", "redactedOnly": "Journaux expurgés uniquement", "withDumps": "Avec les dumps"},
+  "ru-RU": {"includeDumps": "Включить дампы памяти (полнее)", "dumpWarning": "Архив может содержать конфиденциальные данные из памяти. Отправляйте его только по запросу поддержки.", "redactedOnly": "Только очищенные журналы", "withDumps": "С дампами памяти"}
 }

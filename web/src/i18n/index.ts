@@ -42,7 +42,35 @@ const koNavigation = {
   darkMode: '다크 모드', lightMode: '라이트 모드', newProject: '새 프로젝트', projectSwitcher: '프로젝트 전환',
 } satisfies Partial<Record<keyof typeof en.app, string>>;
 
-export const navigationOverrides = { 'ja-JP': jaNavigation, 'ko-KR': koNavigation };
+const zhTwNavigation = {
+  cloudBalanceLabel: "雲端餘額", apiBalanceLabel: "API 餘額", home: "創作", projects: "專案",
+  assets: "資產", plugins: "外掛", community: "社群", academy: "學院",
+  featured: "模板庫", challenge: "創作者挑戰賽", language: "語言", feedback: "意見回饋",
+  settings: "設定", signIn: "登入 OpenDesign", signOut: "退出登入", byokMode: "本機模式",
+  help: "使用說明", shortcuts: "快捷鍵", darkMode: "深色模式", lightMode: "淺色模式",
+  newProject: "新建專案", projectSwitcher: "切換或開啟專案",
+} satisfies Partial<Record<keyof typeof en.app, string>>;
+const frNavigation = {
+  cloudBalanceLabel: "Solde cloud", apiBalanceLabel: "Solde API", home: "Créer", projects: "Projets",
+  assets: "Ressources", plugins: "Extensions", community: "Communauté", academy: "Académie",
+  featured: "Modèles", challenge: "Défi créateur", language: "Langue", feedback: "Commentaires",
+  settings: "Paramètres", signIn: "Se connecter avec OpenDesign", signOut: "Se déconnecter", byokMode: "Mode local",
+  help: "Aide", shortcuts: "Raccourcis", darkMode: "Thème sombre", lightMode: "Thème clair",
+  newProject: "Nouveau projet", projectSwitcher: "Basculer ou ouvrir un projet",
+} satisfies Partial<Record<keyof typeof en.app, string>>;
+const ruNavigation = {
+  cloudBalanceLabel: "Облачный баланс", apiBalanceLabel: "Баланс API", home: "Создать", projects: "Проекты",
+  assets: "Активы", plugins: "Расширения", community: "Сообщество", academy: "Академия",
+  featured: "Шаблоны", challenge: "Челлендж авторов", language: "Язык", feedback: "Обратная связь",
+  settings: "Настройки", signIn: "Войти через OpenDesign", signOut: "Выйти", byokMode: "Локальный режим",
+  help: "Справка", shortcuts: "Горячие клавиши", darkMode: "Тёмная тема", lightMode: "Светлая тема",
+  newProject: "Новый проект", projectSwitcher: "Переключить или открыть проект",
+} satisfies Partial<Record<keyof typeof en.app, string>>;
+
+export const navigationOverrides = {
+  'ja-JP': jaNavigation, 'ko-KR': koNavigation,
+  'zh-TW': zhTwNavigation, 'fr-FR': frNavigation, 'ru-RU': ruNavigation,
+};
 const ja = { ...en, creationFailure: creationFailure['ja-JP'], missingVideoNodes: '接続済み · 動画ノード不足', videoNodeHelp: videoWarning['ja-JP'], projectList: projectListCopy['ja-JP'], mediaRetry: mediaRetryCopy['ja-JP'], fileSeparator: '、',
   directorFunding: {
     switching: '切り替え中…',
@@ -221,8 +249,18 @@ const ko = { ...en, creationFailure: creationFailure['ko-KR'], missingVideoNodes
   nativeAudioSilent: '이 모델은 무음 동영상만 생성합니다',
   ...koNavigation,
 } };
-const dictionaries = { 'zh-CN': zh, 'en-US': en, 'ja-JP': ja, 'ko-KR': ko };
+const dictionaries: Record<string, unknown> = {
+  'zh-CN': zh, 'en-US': en, 'ja-JP': ja, 'ko-KR': ko,
+};
+export function registerExtraTranslations(entries: Record<string, unknown>): void {
+  for (const [locale, dict] of Object.entries(entries)) {
+    dictionaries[locale] = dict;
+  }
+}
+const localeFallbacks: Partial<Record<Locale, TranslationDict>> = {};
 export function getTranslations(locale: Locale): TranslationDict {
-  return dictionaries[locale] as unknown as TranslationDict;
+  if (dictionaries[locale]) return dictionaries[locale] as TranslationDict;
+  localeFallbacks[locale] ??= { ...en, app: { ...en.app, ...navigationOverrides[locale as keyof typeof navigationOverrides] } } as unknown as TranslationDict;
+  return localeFallbacks[locale] as TranslationDict;
 }
 export { zh, en };

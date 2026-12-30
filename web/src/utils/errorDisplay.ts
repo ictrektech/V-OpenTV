@@ -1,8 +1,9 @@
 import { byokBalanceMessage, imagineArtFailureMessage } from '../../../shared/imagineart-failure.ts';
 import imagineArtCopy from '../../../shared/imagineart-copy.json' with { type: 'json' };
+import { withLocaleFallback } from '../../../shared/i18n-fallback.ts';
 import { localVideoJobMessage } from '../i18n/local-video-job.ts';
-import { byok } from '../i18n/byok.ts';
-import { failureGuide, localizeWorkflowSummary } from '../i18n/workflow-failure.ts';
+import { byokErrorHintCopy } from '../i18n/byok-hints.ts';
+import { localizeWorkflowSummary, workflowFailureToastHints } from '../i18n/workflow-failure-hints.ts';
 import videoErrors from '../../../shared/local-video-errors.json' with { type: 'json' };
 import { comfyOperationMessage, localVideoHttpFailure, localMediaMessage } from '../i18n/local-media.ts';
 import { extractRequiredCredits, localH3WeightMessage, requiredCreditsLabel } from '../../../shared/media-limit.ts';
@@ -20,6 +21,8 @@ import {
   videoDownloadAuthExpiredMessage,
   videoDownloadFailureMessage,
 } from '../../../shared/video-download-error.ts';
+const videoResponseCopy = withLocaleFallback(videoErrors.response);
+const singleImageCopy = withLocaleFallback(singleImage);
 
 // Defer the brand pattern so mounted builds can drop this module from the store entry.
 function archivePattern() {
@@ -62,7 +65,7 @@ export function humanizeVideoDownloadErrorForAdaptation(raw: string): string | u
 
 export function adaptationMediaError(raw: string, locale: Locale) {
   return localMediaMessage(raw, locale) ?? humanizeVideoDownloadErrorForAdaptation(raw)
-    ?? (localVideoHttpFailure(raw) ? videoErrors.response[locale] : undefined);
+    ?? (localVideoHttpFailure(raw) ? videoResponseCopy[locale] : undefined);
 }
 
 function extractRawMessage(input: unknown): string {
@@ -233,9 +236,9 @@ export function formatUserError(
   if (imagineArt) return imagineArt;
   if (message === byokBalanceMessage('ImagineArt', false)) return byokBalanceMessage('ImagineArt', isZh);
   const raw = localizeWorkflowSummary(message, locale);
-  if (Object.values(singleImage).includes(raw)) return singleImage[locale];
+  if (Object.values(singleImageCopy).includes(raw)) return singleImageCopy[locale];
   if (opts?.errorCode === 'input_image_rejected' || isInputImageRejection(raw)) return inputImageNotice[locale];
-  const mediaHint = imagineArtCopy.publicMedia;
+  const mediaHint = withLocaleFallback(imagineArtCopy.publicMedia);
   if (raw.endsWith(mediaHint['en-US'])) return raw.slice(0, -mediaHint['en-US'].length) + mediaHint[locale];
   const issue = scultaSetupIssue(raw);
   if (issue) return scultaSetup[locale][issue];
@@ -303,10 +306,10 @@ export function formatUserError(
   }
 
   const localFailure = localVideoHttpFailure(raw);
-  if (localFailure === 'submit' || (localFailure && /\bHTTP (?:402|429)\b/i.test(raw))) return videoErrors.response[locale];
+  if (localFailure === 'submit' || (localFailure && /\bHTTP (?:402|429)\b/i.test(raw))) return videoResponseCopy[locale];
 
   // 1. Billing / Credits / Quota (402)
-  if (byokProvider && /insufficient[_\s]*quota/i.test(raw)) return byok[locale].balance;
+  if (byokProvider && /insufficient[_\s]*quota/i.test(raw)) return byokErrorHintCopy[locale].balance;
   if (balanceFailure.test(raw)) {
     if (byokProvider) return byokBalanceMessage(byokProvider, isZh);
     return formatByErrorCode('insufficient_balance', raw, isZh);
@@ -374,7 +377,7 @@ export function formatUserError(
 
   // 8. Timeout
   if (/timed\s*out|timeout\b|AbortError/i.test(raw)) {
-    if (opts?.batchWarning) return failureGuide[locale].timeout;
+    if (opts?.batchWarning) return workflowFailureToastHints[locale].timeout;
     return isZh
       ? '生成超时，请点击重试（未生成结果不会扣费）'
       : 'Generation timed out. Please try again (incomplete runs are not charged).';
@@ -482,8 +485,8 @@ export function formatUserError(
 
   // 17. BYOK Provider Errors
   if (byokProvider) {
-    if (/model[_ ]not[_ ]found|model.{0,100}does not exist|unknown model/i.test(raw)) return byok[locale].missing;
-    if (/\bHTTP\s*403\b/i.test(raw)) return byok[locale].denied;
+    if (/model[_ ]not[_ ]found|model.{0,100}does not exist|unknown model/i.test(raw)) return byokErrorHintCopy[locale].missing;
+    if (/\bHTTP\s*403\b/i.test(raw)) return byokErrorHintCopy[locale].denied;
     if (/\bHTTP\s*401\b|invalid\s*(api\s*)?key|unauthorized|authentication/i.test(raw)) {
       return isZh
         ? `${byokProvider} API Key 无效或无权限，请在「设置 → 模型服务」核对`

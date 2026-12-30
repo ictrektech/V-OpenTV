@@ -9,6 +9,8 @@ import { matchLanguage } from '../web/src/i18n/locale.ts';
 import { getTranslations } from '../web/src/i18n/index.ts';
 import { launchBrowser, resolveChromeBinary } from './helpers/browser.ts';
 
+await (await import('../web/src/i18n/extra.ts')).loadAllExtraDictionaries();
+
 test('Sculta retries replace stale setup guidance and show the recovered native engine', async t => {
   const executablePath = resolveChromeBinary();
   if (!executablePath || !existsSync('web/dist/index.html')) return t.skip('Requires Chrome and web build');

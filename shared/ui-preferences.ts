@@ -1,5 +1,5 @@
 export type UiThemeMode = 'light' | 'dark' | 'system';
-export type UiLocale = 'zh-CN' | 'en-US' | 'ja-JP' | 'ko-KR' | 'system';
+export type UiLocale = 'zh-CN' | 'zh-TW' | 'en-US' | 'ja-JP' | 'ko-KR' | 'fr-FR' | 'ru-RU' | 'system';
 export type UiCanvasInputMode = 'auto' | 'trackpad' | 'mouse';
 export type UiCanvasScrollbarMode = 'auto' | 'always' | 'hidden';
 
@@ -44,14 +44,20 @@ export function parseUiLocale(raw: unknown): UiLocale | undefined {
   if (typeof raw !== 'string') return undefined;
   const trimmed = raw.trim();
   if (trimmed === 'system') return 'system';
-  if (trimmed === 'zh-CN' || trimmed === 'en-US' || trimmed === 'ja-JP' || trimmed === 'ko-KR') {
+  if (trimmed === 'zh-CN' || trimmed === 'zh-TW' || trimmed === 'en-US' || trimmed === 'ja-JP' || trimmed === 'ko-KR' || trimmed === 'fr-FR' || trimmed === 'ru-RU') {
     return trimmed;
   }
-  const base = trimmed.toLowerCase().split(/[-_]/)[0];
+  const lower = trimmed.toLowerCase().replace(/_/g, '-');
+  if (lower.startsWith('zh-hant') || lower.startsWith('zh-tw') || lower.startsWith('zh-hk') || lower.startsWith('zh-mo')) {
+    return 'zh-TW';
+  }
+  const base = lower.split(/[-_]/)[0];
   if (base === 'zh') return 'zh-CN';
   if (base === 'en') return 'en-US';
   if (base === 'ja') return 'ja-JP';
   if (base === 'ko') return 'ko-KR';
+  if (base === 'fr') return 'fr-FR';
+  if (base === 'ru') return 'ru-RU';
   return undefined;
 }
 

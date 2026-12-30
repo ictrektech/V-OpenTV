@@ -14,6 +14,7 @@ import { localPreferences } from './store/preferences';
 import { installVitePreloadErrorHandler } from './utils/lazyWithRetry';
 import { installGlobalClientDiagnostics } from './diagnostics/clientDiagnostics';
 import { ensureVOSSession } from './utils/vosAuth';
+import { ensureLocaleDictionary } from './i18n/localeLoader';
 
 installVitePreloadErrorHandler();
 installGlobalClientDiagnostics();
@@ -26,6 +27,10 @@ async function bootstrap() {
     new Promise(resolve => setTimeout(resolve, 8_000)),
   ]);
   initializeStore(localPreferences());
+  await ensureLocaleDictionary(useAppStore.getState().locale).catch((error: unknown) => {
+    console.warn('[opentv] failed to preload locale dictionary', error);
+    return false;
+  });
   window.addEventListener('opentv:service-offline', () => {
     useServiceOffline.setState(true);
   });

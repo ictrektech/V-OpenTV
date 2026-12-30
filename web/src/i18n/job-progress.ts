@@ -1,7 +1,7 @@
 import { localMediaMessage } from './local-media.ts';
 import type { Locale } from './locale.ts';
 
-const messages: Record<string, Record<Locale, string>> = {
+const messages: Record<string, Record<string, string>> = {
   import: { 'zh-CN': '正在导入项目包', 'en-US': 'Importing project', 'ja-JP': 'プロジェクトをインポート中', 'ko-KR': '프로젝트 가져오는 중' },
   unpack: { 'zh-CN': '正在解压项目包', 'en-US': 'Unpacking project', 'ja-JP': 'プロジェクトを解凍中', 'ko-KR': '프로젝트 압축 푸는 중' },
   saveProject: { 'zh-CN': '正在保存项目', 'en-US': 'Saving project', 'ja-JP': 'プロジェクトを保存中', 'ko-KR': '프로젝트 저장 중' },
@@ -94,12 +94,13 @@ function duration(value: string, locale: Locale) {
   if (!Number.isSafeInteger(seconds) || seconds < 1) return value;
   const m = Math.floor(seconds / 60);
   const s = seconds % 60;
-  return {
+  const labels: Record<string, string> = {
     'zh-CN': m ? (s ? `${m} 分 ${s} 秒` : `${m} 分钟`) : `${s} 秒`,
     'en-US': [m && m + 'm', s && s + 's'].filter(Boolean).join(' '),
     'ja-JP': [m && m + '分', s && s + '秒'].filter(Boolean).join(''),
     'ko-KR': [m && m + '분', s && s + '초'].filter(Boolean).join(' '),
-  }[locale];
+  };
+  return labels[locale] ?? labels['en-US'];
 }
 
 export function progressKey(raw?: string) {
@@ -110,7 +111,8 @@ export function formatProgress(raw: string, locale: Locale) {
   const parsed = parseProgress(raw);
   if (!parsed) return localMediaMessage(raw, locale) ?? raw;
   const { key, value } = parsed;
-  const template = messages[key][locale];
+  const entry: Record<string, string> = messages[key];
+  const template: string = entry[locale] ?? entry['en-US'] ?? raw;
   if (value === undefined) return template.includes('{}') ? raw : template;
   return template.replace('{}', () => key.startsWith('cloud') ? duration(value, locale) : value);
 }

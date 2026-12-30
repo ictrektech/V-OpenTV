@@ -15,4 +15,8 @@
     "그래픽 프로세스가 반복해서 중단됩니다. 다음 실행 시에만 하드웨어 가속을 끄시겠습니까?",
     "한 번만 끄기"
   ]
+,
+  "zh-TW": ["圖形程序持續崩潰。僅在下次啟動時停用硬體加速？", "本次停用"],
+  "fr-FR": ["Le processus graphique plante en boucle. Désactiver l’accélération matérielle uniquement au prochain lancement ?", "Désactiver une fois"],
+  "ru-RU": ["Графический процесс постоянно падает. Отключить аппаратное ускорение только при следующем запуске?", "Отключить один раз"]
 }

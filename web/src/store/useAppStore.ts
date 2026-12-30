@@ -110,7 +110,8 @@ import { api, ApiError, JobCancelledError, observeJobs, type AgentTurnInput, typ
 import { homeFilePrompt } from '../i18n/home-files';
 import { matchLanguage, setSystemLocaleOverride, systemLocale, type LanguagePreference, type Locale } from '../i18n/locale';
 import { appBasePath } from '../utils/basePath';
-import { currentVosLocale, watchVosLocale } from '../utils/vosLocale';
+import { ensureLocaleDictionary } from '../i18n/localeLoader';
+import { currentVosLocale, hasManualVosLocalePreference, watchVosLocale } from '../utils/vosLocale';
 import { pricingUnavailable, workspaceUnavailable } from '../i18n/pricingErrors';
 import { buildSettingsPath, buildWorkspacePath, homeTabToPath, type HomeTab, type ViewMode } from '../router/paths';
 import { navigateApp } from '../router/navigation';
@@ -756,6 +757,7 @@ export interface AppState extends ConfirmationState {
   preferences: Preferences;
   theme: ThemeMode;
   locale: Locale;
+  dictionaryVersion: number;
   languagePreference: LanguagePreference;
   bootstrapped: boolean;
   startupDraftScope?: string;
@@ -1217,15 +1219,6 @@ export function initializeStore(preferences: Preferences, host?: StoreHost) {
   };
 }
 
-function hasExplicitLocalePreference(preferences: Preferences): boolean {
-  let queryLang: string | null = null;
-  try {
-    queryLang = new URLSearchParams(window.location.search).get('lang');
-  } catch {
-    // fail-open: malformed query string means no query locale override.
-  }
-  return Boolean(queryLang || preferences.get(STORAGE_LOCALE));
-}
 function createAppStore(
   preferences: Preferences,
   signal: AbortSignal,
@@ -1706,7 +1699,7 @@ function createAppStore(
   }, { once: true });
 
   const vosLocaleMode = appBasePath !== '';
-  let followVosLocale = vosLocaleMode && !hasExplicitLocalePreference(preferences);
+  let followVosLocale = vosLocaleMode && !hasManualVosLocalePreference(preferences, STORAGE_LOCALE);
   let initialLanguage = host
     ? productLocale(host.locale)
     : uiPrefsSync
@@ -1722,6 +1715,7 @@ function createAppStore(
   uiEvents: host ? new EventTarget() : window,
   theme: uiPrefsSync ? uiPrefsSync.initial.theme : readStoredTheme(preferences),
   locale: initialLanguage === 'system' ? systemLocale() : initialLanguage,
+  dictionaryVersion: 0,
   languagePreference: initialLanguage,
   bootstrapped: false,
   projectsLoaded: false,
@@ -4969,9 +4963,14 @@ function createAppStore(
     const stopVosLocale = watchVosLocale(() => {
       if (followVosLocale) store.getState().setLocale('system', { persist: false });
     });
-    signal.addEventListener('abort', stopVosLocale, { once: true });
+    signal.addEventListener('abort', () => { stopVosLocale(); setSystemLocaleOverride(null); }, { once: true });
     if (followVosLocale) store.getState().setLocale('system', { persist: false });
   }
+  store.subscribe((state, prev) => {
+    if (state.locale !== prev.locale) void ensureLocaleDictionary(state.locale).then(ok => {
+      if (ok && !signal.aborted) store.setState(st => ({ dictionaryVersion: st.dictionaryVersion + 1 }));
+    }).catch(error => { console.warn('[opentv] failed to load locale dictionary', error); });
+  });
   return Object.assign(store, { setCapabilities, agentContext, workflowContext });
 }
 export function previewDefaultNodeAspectRatio(

@@ -19,5 +19,8 @@
     "completed": "작업 완료",
     "error": "작업 실패",
     "partial": "워크플로 일부 실패 (노드 {count}개 실패)"
-  }
+  },
+  "zh-TW": {"completed": "已完成", "error": "發生錯誤", "partialOne": "1 個步驟未完成", "partial": "{count} 個步驟未完成"},
+  "fr-FR": {"completed": "Terminé", "error": "Erreur", "partialOne": "1 étape incomplète", "partial": "{count} étapes incomplètes"},
+  "ru-RU": {"completed": "Завершено", "error": "Ошибка", "partialOne": "Не завершён 1 шаг", "partial": "Не завершено шагов: {count}"}
 }

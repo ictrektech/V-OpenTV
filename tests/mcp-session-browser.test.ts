@@ -10,6 +10,8 @@ import { createServer } from './fixtures/server.ts';
 import { resolveChromeBinary } from './helpers/browser.ts';
 import { manageOpenDesignFixture } from './opendesign-fixture.ts';
 
+await (await import('../web/src/i18n/extra.ts')).loadAllExtraDictionaries();
+
 const webDistDir = resolve('web/dist');
 const executablePath = resolveChromeBinary();
 for (const locale of locales) {

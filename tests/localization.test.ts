@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { nativeStrings } from '../desktop/src/i18n.ts';
 import { storageText } from '../shared/storage.ts';
-import { languageNames, systemLanguageLabel, locales, systemLocale } from '../web/src/i18n/locale.ts';
+import { languageNames, systemLanguageLabel, vosLanguageLabel, locales, systemLocale } from '../web/src/i18n/locale.ts';
 import { createTestViteModuleLoader } from './helpers/vite-loader.ts';
+
+await (await import('../web/src/i18n/extra.ts')).loadAllExtraDictionaries();
 
 function messageKeys(dictionary: object, prefix = ''): string[] {
   return Object.entries(dictionary).flatMap(([key, value]) => {
@@ -25,7 +27,7 @@ test('storage, pricing and language labels cover the supported locales', async t
   const server = await createTestViteModuleLoader(t);
   const { pricingLabels, pricingText, pricingUnavailable, workspaceUnavailable } =
     await server.ssrLoadModule('/src/i18n/pricing.ts');
-  for (const labels of [languageNames, systemLanguageLabel, pricingLabels, pricingUnavailable, workspaceUnavailable]) {
+  for (const labels of [languageNames, systemLanguageLabel, vosLanguageLabel, pricingLabels, pricingUnavailable, workspaceUnavailable]) {
     assert.deepEqual(messageKeys(labels), [...locales].sort());
   }
   for (const locale of locales) {
@@ -35,13 +37,14 @@ test('storage, pricing and language labels cover the supported locales', async t
 });
 
 test('the renderer falls back to English for unsupported device languages', t => {
-  t.mock.getter(navigator, 'languages', () => ['fr-FR']);
-  t.mock.getter(navigator, 'language', () => 'fr-FR');
+  t.mock.getter(navigator, 'languages', () => ['de-DE']);
+  t.mock.getter(navigator, 'language', () => 'de-DE');
   assert.equal(systemLocale(), 'en-US');
 });
 
 test('all web locales resolve every translation key and retain localized navigation', async t => {
   const server = await createTestViteModuleLoader(t);
+  await (await server.ssrLoadModule('/src/i18n/extra.ts')).loadAllExtraDictionaries();
   const { getTranslations, zh, navigationOverrides } = await server.ssrLoadModule('/src/i18n/index.ts');
   for (const locale of locales) {
     assert.deepEqual(messageKeys(getTranslations(locale)), messageKeys(zh), locale);
@@ -49,7 +52,7 @@ test('all web locales resolve every translation key and retain localized navigat
 
   // English fallback is intentional outside this set. A missing override would
   // otherwise silently revert a translated label to English.
-  for (const locale of ['ja-JP', 'ko-KR']) {
+  for (const locale of ['ja-JP', 'ko-KR', 'zh-TW', 'fr-FR', 'ru-RU']) {
     const { app } = getTranslations(locale);
     for (const key of [
       'cloudBalanceLabel', 'apiBalanceLabel', 'home', 'projects', 'assets', 'plugins',

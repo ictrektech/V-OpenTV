@@ -2,7 +2,7 @@ import cards from './choice-hint.json' with { type: 'json' };
 import type { TurnLocale } from './turn-language.ts';
 
 export function choiceHintFor(locale: TurnLocale) {
-  const card = cards[locale];
+  const card = (cards as unknown as Record<string, typeof cards['en-US']>)[locale] ?? cards['en-US'];
   return `${cards.intro}
 \`\`\`opentv-choice-card
 {

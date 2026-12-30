@@ -1,6 +1,6 @@
 import type { Locale } from './locale';
 
-export const pricingLabels = { 'zh-CN': '定价', 'en-US': 'Pricing', 'ja-JP': '料金', 'ko-KR': '요금' };
+export const pricingLabels = { 'zh-CN': '定价', 'zh-TW': '定價', 'en-US': 'Pricing', 'ja-JP': '料金', 'ko-KR': '요금', 'fr-FR': 'Tarifs', 'ru-RU': 'Цены' };
 
 const copy = {
   'zh-CN': {
@@ -180,8 +180,14 @@ const copy = {
     guest: '미리보기 · 로그인이 필요합니다', demo: '미리보기 · Stripe 결제 {amount} · 주문이 생성되지 않았습니다.',
   },
 };
+const fullCopy: Record<Locale, typeof copy['en-US']> = {
+  ...copy,
+  'zh-TW': { ...copy['en-US'], usage: '用量', title: '儲值', workspace: '個人工作區', preview: '預覽', pay: '儲值', openRecharge: '開啟儲值視窗', balance: 'API 錢包', refresh: '重新整理餘額', approx: '約', sec: '秒', minute: '分鐘', model: '模型', price: '參考價 (USD)' },
+  'fr-FR': { ...copy['en-US'], usage: 'Utilisation', title: 'Recharger', workspace: 'Espace personnel', preview: 'Aperçu', pay: 'Recharger', openRecharge: 'Ouvrir la recharge', balance: 'Portefeuille API', refresh: 'Actualiser le solde', approx: 'env.', sec: 's', minute: 'min', model: 'Modèle', price: 'Prix indicatif (USD)' },
+  'ru-RU': { ...copy['en-US'], usage: 'Использование', title: 'Пополнить', workspace: 'Личное пространство', preview: 'Просмотр', pay: 'Пополнить', openRecharge: 'Открыть пополнение', balance: 'API-кошелёк', refresh: 'Обновить баланс', approx: '≈', sec: 'с', minute: 'мин', model: 'Модель', price: 'Ориентир. цена (USD)' },
+};
 export function pricingText(locale: Locale): typeof copy['en-US'] {
-  return copy[locale];
+  return fullCopy[locale];
 }
 
 export { pricingUnavailable, workspaceUnavailable } from './pricingErrors';
@@ -198,8 +204,8 @@ const specs: Record<string, string[]> = {
 };
 
 export function localizedSpec(label: string, locale: Locale) {
-  if (locale === 'en-US') return label;
-  const index = { 'zh-CN': 0, 'ja-JP': 1, 'ko-KR': 2 }[locale];
+  if (locale !== 'zh-CN' && locale !== 'zh-TW' && locale !== 'ja-JP' && locale !== 'ko-KR') return label;
+  const index = { 'zh-CN': 0, 'zh-TW': 0, 'ja-JP': 1, 'ko-KR': 2 }[locale];
   return label.split(' · ').map(part => specs[part.toLowerCase()]?.[index] ??
     part.replace(/^(\d+)s$/, locale === 'ko-KR' ? '$1초' : '$1秒')).join(' · ');
 }

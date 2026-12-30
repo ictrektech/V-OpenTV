@@ -15,6 +15,8 @@ import { browserTestConfig } from './helpers/browser.ts';
 import { answerAppConfirmation } from './helpers/app-confirmation.ts';
 import { manageOpenDesignFixture } from './opendesign-fixture.ts';
 
+await (await import('../web/src/i18n/extra.ts')).loadAllExtraDictionaries();
+
 test('Sync settings and send prompts use the canvas mode name in every locale', () => {
   for (const locale of locales) {
     const { lipSync, modelDeclaration } = getTranslations(locale);

@@ -7,6 +7,8 @@ import {
   createOpenDesignTaskFailureError,
 } from '../server/providers/opendesign.ts';
 import { classifyNodeError } from '../web/src/utils/monetization.ts';
+await (await import('../web/src/i18n/extra.ts')).loadAllExtraDictionaries();
+
 import {
   extractRequiredCredits,
   formatUserError,

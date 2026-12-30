@@ -12,6 +12,8 @@ import { buildWorkspacePath } from '../web/src/router/paths.ts';
 import { createServer } from './fixtures/server.ts';
 import { browserTestConfig, launchBrowser, resolveChromeBinary } from './helpers/browser.ts';
 
+await (await import('../web/src/i18n/extra.ts')).loadAllExtraDictionaries();
+
 const locales = ['zh-CN', 'en-US', 'ja-JP', 'ko-KR'] as const;
 
 test('video upscale copy distinguishes sending a file from sharing a link in every locale', () => {

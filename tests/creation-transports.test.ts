@@ -116,7 +116,7 @@ test('hosted creation never inherits server ICU and unsupported local languages 
     assert.equal((await hosted.creationNames('ja')).locale, 'ja-JP');
   }
   const local = new ProjectStore(root);
-  assert.equal((await local.creationNames()).locale, 'zh-CN');
+  assert.equal((await local.creationNames()).locale, 'zh-TW');
   const saved = new ProjectStore(root, { settingsLocale: async () => 'ko-KR' });
   assert.equal((await saved.creationNames('system')).locale, 'ko-KR');
   assert.equal((await saved.creationNames('ja-JP')).locale, 'ja-JP');

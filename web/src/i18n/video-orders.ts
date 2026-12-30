@@ -98,6 +98,9 @@ export const queueCopy: Record<Locale, typeof queueTranslations['zh-CN']> = {
   ...queueTranslations,
   'ja-JP': queueTranslations['en-US'],
   'ko-KR': queueTranslations['en-US'],
+  'zh-TW': queueTranslations['en-US'],
+  'fr-FR': queueTranslations['en-US'],
+  'ru-RU': queueTranslations['en-US'],
 };
 
 export function getQueueCopy(isZh: boolean) {
@@ -219,6 +222,9 @@ export const videoOrders = {
   ...translations,
   'ja-JP': { ...translations['en-US'], ...switchCopy['ja-JP'] },
   'ko-KR': { ...translations['en-US'], ...switchCopy['ko-KR'] },
+  'zh-TW': { ...translations['en-US'] },
+  'fr-FR': { ...translations['en-US'] },
+  'ru-RU': { ...translations['en-US'] },
 };
 
 // `needs_reconciliation`: the platform has not confirmed the submission result yet.

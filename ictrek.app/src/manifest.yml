@@ -38,6 +38,14 @@ oauth2:
 platform:
   version: '>=3.0.0'
 
+# VOS 下默认模型网关由 V-Scheduler 提供（见 docker-compose 的 V_SCHEDULER_URL）。
+# 应用商店用 Rust semver 解析版本范围，不认 "latest"，用 "*" 匹配任意已发布版本。
+dependencies:
+  apps:
+    - id: com.ictrek.v-scheduler
+      version: "*"
+      optional: false
+
 profiles:
   - name: amd-cpu
     title:

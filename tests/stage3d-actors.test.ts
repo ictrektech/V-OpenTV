@@ -10,6 +10,8 @@ import { createStageActor, resolveStageActors } from '../web/src/utils/stage3dAc
 import { createServer } from './fixtures/server.ts';
 import { launchBrowser, resolveChromeBinary } from './helpers/browser.ts';
 
+await (await import('../web/src/i18n/extra.ts')).loadAllExtraDictionaries();
+
 function assertOnStage(actors: Stage3DActor[], [x, y, z]: Stage3DActor['position'], minDistance = 0.8) {
   assert.ok(Math.abs(x) <= 2.3 && y === 0 && z >= -1.9 && z <= 1.2, `off stage: ${x}, ${y}, ${z}`);
   for (const { position } of actors) {

@@ -1,3 +1,4 @@
+import { withLocaleFallback } from '../../../shared/i18n-fallback.ts';
 import errors from '../../../shared/local-image-errors.json' with { type: 'json' };
 import videoErrors from '../../../shared/local-video-errors.json' with { type: 'json' };
 import comfyErrors from './comfy-errors.json' with { type: 'json' };
@@ -25,8 +26,8 @@ export function comfyOperationMessage(message: string, locale: Locale) {
 }
 
 function directOperation(raw: string, locale: Locale) {
-  if (/^Local ComfyUI\/FreeVideo \/history failed \(HTTP 40[13]\)$/.test(raw)) return comfyErrors.history[locale];
-  if (/^ComfyUI \/upload\/image failed \(HTTP [45]\d\d\)(?::|$)/.test(raw)) return comfyErrors.upload[locale];
+  if (/^Local ComfyUI\/FreeVideo \/history failed \(HTTP 40[13]\)$/.test(raw)) return withLocaleFallback(comfyErrors.history)[locale];
+  if (/^ComfyUI \/upload\/image failed \(HTTP [45]\d\d\)(?::|$)/.test(raw)) return withLocaleFallback(comfyErrors.upload)[locale];
 }
 
 // Saved jobs and canvas nodes retain only the server message.
@@ -34,10 +35,10 @@ export function localMediaMessage(message: string | undefined, locale: Locale) {
   if (!message) return;
   const operation = comfyOperationMessage(message, locale);
   if (operation) return operation;
-  for (const copy of Object.values(comfyErrors)) {
+  for (const copy of [withLocaleFallback(comfyErrors.history), withLocaleFallback(comfyErrors.upload)]) {
     if (Object.values(copy).includes(message)) return copy[locale];
   }
-  for (const copy of [...Object.values(errors), ...Object.values(videoErrors)]) {
+  for (const copy of [...Object.values(errors), ...Object.values(videoErrors)].map(group => withLocaleFallback(group as Record<string, string> & { 'en-US': string }))) {
     if (Object.values(copy).includes(message)) return copy[locale];
     for (const hint of Object.values(copy)) {
       if (message.endsWith(' · ' + hint)) return message.slice(0, -hint.length) + copy[locale];

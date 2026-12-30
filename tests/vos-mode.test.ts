@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
+import { parse } from 'yaml';
 import { rendererPolicy } from '../server/renderer-policy.ts';
 import { publicApiPrefix, publicApiUrl } from '../server/public-base.ts';
 import { createTestViteModuleLoader } from './helpers/vite-loader.ts';
@@ -63,12 +65,16 @@ test('VOS locale normalization maps platform tags to supported app locales', asy
     normalizeVosLocale: (value: unknown) => string | null;
   };
   assert.equal(normalizeVosLocale('zh-CN'), 'zh-CN');
-  assert.equal(normalizeVosLocale('zh-TW'), 'zh-CN');
-  assert.equal(normalizeVosLocale('zh_Hant'), 'zh-CN');
+  assert.equal(normalizeVosLocale('zh-TW'), 'zh-TW');
+  assert.equal(normalizeVosLocale('zh_Hant'), 'zh-TW');
+  assert.equal(normalizeVosLocale('zh-Hans-CN'), 'zh-CN');
   assert.equal(normalizeVosLocale('en-GB'), 'en-US');
   assert.equal(normalizeVosLocale('ja'), 'ja-JP');
   assert.equal(normalizeVosLocale('ko-KR'), 'ko-KR');
-  assert.equal(normalizeVosLocale('fr-FR'), null);
+  assert.equal(normalizeVosLocale('fr-FR'), 'fr-FR');
+  assert.equal(normalizeVosLocale('fr'), 'fr-FR');
+  assert.equal(normalizeVosLocale('ru'), 'ru-RU');
+  assert.equal(normalizeVosLocale('es-ES'), null);
   assert.equal(normalizeVosLocale({ data: { locale: 'en-US' } }), 'en-US');
   assert.equal(normalizeVosLocale({ preferences: { app: { locale: 'zh_CN' } } }), 'zh-CN');
 });
@@ -90,7 +96,7 @@ test('VOS locale storage fallback prefers root keys then newest namespace', asyn
   assert.equal(readStoredVosLocale(storage), 'ja-JP');
   entries.set('preferences-locale', '"en-US"');
   assert.equal(readStoredVosLocale(storage), 'en-US');
-  entries.set('preferences-locale', '"fr-FR"');
+  entries.set('preferences-locale', '"es-ES"');
   assert.equal(readStoredVosLocale(storage), 'ja-JP', 'unrecognized root value falls through to valid keys');
 });
 
@@ -137,4 +143,46 @@ test('VOS locale watcher waits for bridge, subscribes before snapshot and applie
   assert.equal(eventHandler !== undefined, true);
   stop();
   assert.equal(eventHandler, undefined, 'unsubscribe detaches bridge listener');
+});
+
+test('VOS manifest declares V-Scheduler dependency with Rust semver range', async () => {
+  const manifest = parse(await readFile('ictrek.app/src/manifest.yml', 'utf8')) as {
+    dependencies?: { apps?: Array<{ id: string; version: string; optional: boolean }> };
+  };
+  const scheduler = manifest.dependencies?.apps?.find(app => app.id === 'com.ictrek.v-scheduler');
+  assert.deepEqual(scheduler, { id: 'com.ictrek.v-scheduler', version: '*', optional: false });
+  assert.match(scheduler.version, /^[><=^~*\d.\s|+-]+$/);
+});
+
+test('VOS manual locale override ignores system mode and mirrored server defaults', async t => {
+  const vite = await createTestViteModuleLoader(t);
+  const { hasManualVosLocaleOverride } = await vite.ssrLoadModule('/src/utils/vosLocale.ts') as {
+    hasManualVosLocaleOverride: (input: {
+      queryLang?: string | null;
+      storedLocale?: string | null;
+      serverLocale?: string;
+      serverLocaleSource?: 'explicit' | 'migrated';
+    }) => boolean;
+  };
+  // No choice or explicit "follow system" keeps following VOS across reloads.
+  assert.equal(hasManualVosLocaleOverride({}), false);
+  assert.equal(hasManualVosLocaleOverride({ storedLocale: 'system' }), false);
+  assert.equal(hasManualVosLocaleOverride({ queryLang: 'system', storedLocale: 'en-US' }), false);
+  // A concrete manual selection opts out.
+  assert.equal(hasManualVosLocaleOverride({ storedLocale: 'en-US' }), true);
+  assert.equal(hasManualVosLocaleOverride({ queryLang: 'ja', storedLocale: 'zh-CN' }), true);
+  // Server defaults mirrored into localStorage by initial sync are not manual pins.
+  assert.equal(hasManualVosLocaleOverride({
+    storedLocale: 'zh-CN', serverLocale: 'zh-CN', serverLocaleSource: 'migrated',
+  }), false);
+  assert.equal(hasManualVosLocaleOverride({
+    storedLocale: 'zh-CN', serverLocale: 'zh-CN',
+  }), false);
+  assert.equal(hasManualVosLocaleOverride({
+    storedLocale: 'zh-CN', serverLocale: 'zh-CN', serverLocaleSource: 'explicit',
+  }), true);
+  // A failed-to-sync local choice differing from server still counts as manual.
+  assert.equal(hasManualVosLocaleOverride({
+    storedLocale: 'ko-KR', serverLocale: 'zh-CN', serverLocaleSource: 'migrated',
+  }), true);
 });

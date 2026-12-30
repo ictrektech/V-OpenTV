@@ -1,6 +1,7 @@
+import { withLocaleFallback } from '../../../shared/i18n-fallback.ts';
 import type { Locale } from './locale.ts';
 
-const messages = {
+const messages = withLocaleFallback({
   'en-US': {
     failed: 'video job failed. Check the server logs.',
     cancelled: 'video job was cancelled.',
@@ -20,8 +21,8 @@ const messages = {
     failed: '동영상 생성에 실패했습니다. 서버 로그를 확인하세요.',
     cancelled: '동영상 생성이 취소되었습니다.',
     expired: '동영상 생성 작업이 만료되었습니다. 새 작업을 시작하세요.',
-  },
-};
+  }
+});
 
 // Canvas nodes can retain just the server message, without a structured error code.
 export function localVideoJobMessage(raw: string, locale: Locale) {

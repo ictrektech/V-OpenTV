@@ -35,4 +35,7 @@ export const communityChat = {
     join: '서버 가입',
     open: '#opentv 열기',
   },
+  'zh-TW': { ...discord, title: 'OpenTV Discord', label: 'Discord 社群' },
+  'fr-FR': { ...discord, title: 'OpenTV sur Discord' },
+  'ru-RU': { ...discord, title: 'OpenTV в Discord' },
 } as const satisfies Record<Locale, object>;

@@ -295,8 +295,8 @@ describe('OPEND-7406: cross-port UI preference persistence & legacy migration', 
       const { createUiPreferencesSync, api, server } = await loadUiPreferencesSync(t);
       const { bindHost, createStandaloneHost } = await server.ssrLoadModule('/src/host.ts');
       if (name.startsWith('unsupported')) {
-        t.mock.getter(navigator, 'languages', () => ['fr-FR', 'zh-CN']);
-        t.mock.getter(navigator, 'language', () => 'fr-FR');
+        t.mock.getter(navigator, 'languages', () => ['de-DE', 'zh-CN']);
+        t.mock.getter(navigator, 'language', () => 'de-DE');
       }
       const home = await mkdtemp(path.join(os.tmpdir(), 'opentv 语言-'));
       t.after(() => rm(home, { recursive: true, force: true }));

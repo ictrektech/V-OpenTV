@@ -21,4 +21,7 @@ export const creationFailure = {
     analysis: '각색 아이디어를 생성하지 못했습니다. 잠시 후 다시 시도해 주세요.',
     details: '오류 세부 정보',
   },
+  'zh-TW': { template: '無法開啟模板。請重試或選擇其他模板。', analysis: '無法生成改編建議。請稍後重試。', details: '錯誤詳情' },
+  'fr-FR': { template: 'Impossible d’ouvrir ce modèle. Réessayez ou choisissez un autre modèle.', analysis: 'Impossible de générer des idées d’adaptation. Veuillez réessayer plus tard.', details: 'Détails de l’erreur' },
+  'ru-RU': { template: 'Не удалось открыть этот шаблон. Повторите попытку или выберите другой шаблон.', analysis: 'Не удалось сформировать идеи адаптации. Попробуйте позже.', details: 'Подробности ошибки' },
 } satisfies Record<Locale, Record<'template' | 'analysis' | 'details', string>>;

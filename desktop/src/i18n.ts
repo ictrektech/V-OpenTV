@@ -7,17 +7,21 @@ export type NativeLocale = Exclude<UiLocale, 'system'>;
 
 export function resolveNativeLocale(locale: UiLocale, system: () => string): NativeLocale {
   if (locale !== 'system') return locale;
-  switch (system().toLowerCase().split(/[-_]/)[0]) {
+  const tag = system().toLowerCase().replace(/_/g, '-');
+  if (tag.startsWith('zh-hant') || tag.startsWith('zh-tw') || tag.startsWith('zh-hk')) return 'zh-TW';
+  switch (tag.split('-')[0]) {
     case 'zh': return 'zh-CN';
     case 'ja': return 'ja-JP';
     case 'ko': return 'ko-KR';
+    case 'fr': return 'fr-FR';
+    case 'ru': return 'ru-RU';
     default: return 'en-US';
   }
 }
 
 const { displayName } = BRAND;
 
-export const nativeStrings = {
+const baseNativeStrings = {
   'en-US': {
     ...leave['en-US'],
     saveAs: saveAs['en-US'],
@@ -407,3 +411,10 @@ export const nativeStrings = {
     restartButtons: ['지금 다시 시작', '나중에'],
   },
 };
+export const nativeStrings: Record<NativeLocale, (typeof baseNativeStrings)['en-US']> = {
+  ...baseNativeStrings,
+  'zh-TW': { ...baseNativeStrings['en-US'], ...leave['zh-TW'], saveAs: saveAs['zh-TW'], starting: '啟動中…', serviceUnavailable: '本地服務不可用', workspaceUnavailable: '工作區不可用', restartService: '重新啟動服務', reloadWorkspace: '重新載入工作區', cancel: '取消' },
+  'fr-FR': { ...baseNativeStrings['en-US'], ...leave['fr-FR'], saveAs: saveAs['fr-FR'], starting: 'Démarrage…', serviceUnavailable: 'Service local indisponible', workspaceUnavailable: 'Espace de travail indisponible', restartService: 'Redémarrer le service', reloadWorkspace: 'Recharger l’espace de travail', cancel: 'Annuler' },
+  'ru-RU': { ...baseNativeStrings['en-US'], ...leave['ru-RU'], saveAs: saveAs['ru-RU'], starting: 'Запуск…', serviceUnavailable: 'Локальный сервис недоступен', workspaceUnavailable: 'Рабочее пространство недоступно', restartService: 'Перезапустить сервис', reloadWorkspace: 'Перезагрузить рабочее пространство', cancel: 'Отмена' },
+};
+

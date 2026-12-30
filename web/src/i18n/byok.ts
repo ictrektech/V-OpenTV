@@ -68,4 +68,7 @@ export const byok: Record<Locale, typeof en> = {
     unverified: '모델 목록을 가져올 수 없습니다. URL과 프로토콜을 확인하세요. 목록을 지원하지 않으면 실제로 생성해야 확인할 수 있으며 비용이 발생할 수 있습니다.',
     catalog: '모델 목록을 가져왔습니다. 생성 권한을 확인하려면 실제로 생성해야 하며 비용이 발생할 수 있습니다.', preview: '미리보기 전용입니다.',
   },
+  'zh-TW': en,
+  'fr-FR': en,
+  'ru-RU': en,
 };

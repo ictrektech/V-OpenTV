@@ -1,4 +1,5 @@
-import type { Locale } from '../i18n/locale';
+import { readBootstrappedUiPreferencesFromDocument } from '../../../shared/ui-preferences.ts';
+import { matchLanguage, type Locale } from '../i18n/locale';
 
 interface VosLocaleBridge {
   getState?: () => Promise<unknown>;
@@ -47,10 +48,13 @@ export function normalizeVosLocale(value: unknown): Locale | null {
   if (!raw) return null;
   const tag = raw.trim().replace(/_/g, '-').toLowerCase();
   if (!BCP47_RE.test(tag)) return null;
+  if (tag.startsWith('zh-tw') || tag.startsWith('zh-hk') || tag.startsWith('zh-mo') || tag.startsWith('zh-hant')) return 'zh-TW';
   if (tag.startsWith('zh')) return 'zh-CN';
   if (tag.startsWith('en')) return 'en-US';
   if (tag.startsWith('ja')) return 'ja-JP';
   if (tag.startsWith('ko')) return 'ko-KR';
+  if (tag.startsWith('fr')) return 'fr-FR';
+  if (tag.startsWith('ru')) return 'ru-RU';
   return null;
 }
 
@@ -110,6 +114,45 @@ export function currentVosLocale(): Locale | null {
   return bridgeLocale ?? readStoredVosLocale();
 }
 
+/**
+ * Only a concrete locale pinned by the user opts out of VOS following. `'system'`
+ * means follow VOS, and values mirrored from a non-explicit server default into
+ * localStorage by initial sync must not masquerade as a manual choice.
+ */
+export function hasManualVosLocaleOverride(options: {
+  queryLang?: string | null;
+  storedLocale?: string | null;
+  serverLocale?: string;
+  serverLocaleSource?: 'explicit' | 'migrated';
+}): boolean {
+  const query = options.queryLang?.trim();
+  if (query) return query !== 'system' && Boolean(matchLanguage(query));
+  const stored = options.storedLocale?.trim();
+  if (!stored || stored === 'system' || !matchLanguage(stored)) return false;
+  if (options.serverLocaleSource !== 'explicit' &&
+      options.serverLocale !== undefined && stored === options.serverLocale) return false;
+  return true;
+}
+
+export function hasManualVosLocalePreference(
+  preferences: { get(key: string): string | null },
+  storageKey = 'locale',
+): boolean {
+  let queryLang: string | null = null;
+  try {
+    queryLang = new URLSearchParams(window.location.search).get('lang');
+  } catch {
+    // fail-open: malformed query string or missing window means no query override.
+  }
+  const bootstrapped = readBootstrappedUiPreferencesFromDocument();
+  return hasManualVosLocaleOverride({
+    queryLang,
+    storedLocale: preferences.get(storageKey),
+    serverLocale: bootstrapped.values.locale,
+    serverLocaleSource: bootstrapped.sources.locale,
+  });
+}
+
 function localeBridge(): VosLocaleBridge | null {
   if (typeof window === 'undefined') return null;
   const platform = window.vos_platform as unknown as VosLocaleBridge | undefined;
@@ -140,7 +183,7 @@ export function watchVosLocale(onChange: (locale: Locale) => void): () => void {
   const attach = (bridge: VosLocaleBridge): boolean => {
     if (attached || disposed) return attached;
     attached = true;
-    bridgeActive = true;
+    bridgeActive = typeof bridge.getState === 'function';
     try {
       const stop = bridge.broadcast?.on?.('locale-change', (state) => {
         revision += 1;

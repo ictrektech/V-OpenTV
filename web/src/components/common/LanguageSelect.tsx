@@ -1,6 +1,7 @@
-import { languageNames, locales, systemLanguageLabel, type LanguagePreference } from '../../i18n/locale';
+import { languageNames, locales, systemLanguageLabel, vosLanguageLabel, type LanguagePreference } from '../../i18n/locale';
 import { useAppStore } from '../../store/useAppStore';
 import { useI18n } from '../../store/useI18n';
+import { appBasePath } from '../../utils/basePath';
 import { SelectDropdown } from './SelectDropdown';
 
 const languages = locales.map(value => ({ value, label: languageNames[value] }));
@@ -11,6 +12,7 @@ export function LanguageSelect({ compact = false }: { compact?: boolean }) {
   const locale = useAppStore(s => s.locale);
   const setLocale = useAppStore(s => s.setLocale);
   const t = useI18n();
+  const vosMode = appBasePath !== '';
   return (
     <SelectDropdown
       size="sm"
@@ -21,7 +23,9 @@ export function LanguageSelect({ compact = false }: { compact?: boolean }) {
       testId={compact ? 'locale-toggle-btn' : 'settings-language-select'}
       value={choice}
       onValueChange={value => setLocale(value as LanguagePreference)}
-      options={standalone ? [{ value: 'system', label: systemLanguageLabel[locale] }, ...languages] : languages}
+      options={standalone || vosMode
+        ? [{ value: 'system', label: vosMode ? vosLanguageLabel[locale] : systemLanguageLabel[locale] }, ...languages]
+        : languages}
     />
   );
 }
