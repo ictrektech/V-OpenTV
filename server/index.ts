@@ -7,7 +7,7 @@ import { withTraceSampling } from './providers/amr-request.ts';
 import { runServer } from './run-server.ts';
 import { sessionProfile } from './mcp/session.ts';
 import { validateLoopbackMcpEndpoint } from './mcp/endpoint.ts';
-import { apiSession, listenerOrigin, matchesToken, mcpSession, sessionToken } from './local-auth.ts';
+import { apiSession, listenerOrigin, matchesToken, mcpSession, sessionToken, turnMcpAuthorization } from './local-auth.ts'; import { inspectViviHarnessAgent, mergeViviHarnessAgents, VIVI_HARNESS_AGENT_ID } from './agents/vivi-harness.ts';
 import { GenerationTrace } from './generation-tracking.ts';
 import { waitForProxyOrAbort } from '../shared/desktop-startup.ts';
 import { deferDesktopNetwork } from './desktop-proxy.ts';
@@ -2665,7 +2665,7 @@ export async function createServer(
     if (!autoDetect()) return unavailable(c);
     const refresh = c.req.query('refresh') === 'true';
     const agents = await discoverLocalAgents({ refresh });
-    return c.json({ agents: await Promise.all(agents.map(withSwitchedModel)) });
+    const list = await Promise.all(agents.map(withSwitchedModel)); return c.json({ agents: vosMode ? await mergeViviHarnessAgents(list, currentVosToken()) : list });
   });
 
   api.post('/agents/custom', async (c) => {
@@ -2694,8 +2694,8 @@ export async function createServer(
   api.post('/agents/:id/inspect', async (c) => {
     await initialPolicy;
     if (!autoDetect()) return unavailable(c);
-    const agent = await observeConnection(tracker, c.req.raw, 'inspect', () => inspectLocalAgent(c.req.param('id'), { signal: c.req.raw.signal }),
-      inspectionResult);
+    const agent = await observeConnection(tracker, c.req.raw, 'inspect', () => c.req.param('id') === VIVI_HARNESS_AGENT_ID
+      ? inspectViviHarnessAgent(currentVosToken()) : inspectLocalAgent(c.req.param('id'), { signal: c.req.raw.signal }), inspectionResult);
     return c.json({ agent: await withSwitchedModel(agent) });
   });
 
@@ -3526,11 +3526,12 @@ export async function createServer(
   const remake = lazyRemake({ hosted: !!options.canAccessProject, store, providers, tracker, onProjectCreated: watchCreatedProject });
   app.all('/mcp', async (c) => {
     const { handleMcpHttp } = await import('./mcp/http.ts');
-    const { adaptService } = await remake();
+    const { adaptService } = await remake(); const mcpAuth = turnMcpAuthorization(c.req.raw, k => agentRuntime.getMcpTurn(k));
     return handleMcpHttp(c.req.raw, {
       onFailure: failure('mcp'), peer: peerSocket(c),
-      studioOrigin: currentBaseUrl,
-      canAccessProject: options.canAccessProject ? id => canReadProject(c, id) : undefined,
+      studioOrigin: currentBaseUrl, turnTokenAuthenticated: mcpAuth.turnTokenAuthenticated,
+      hosted: !!options.canAccessProject || vosMode,
+      canAccessProject: mcpAuth.canAccessProject ?? (options.canAccessProject ? id => canReadProject(c, id) : undefined),
       eventsShutdown: http.signal,
       store, executor, providers, templateStore, adaptService,
       onProjectCreated: watchCreatedProject,

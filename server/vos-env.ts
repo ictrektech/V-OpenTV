@@ -22,3 +22,13 @@ export function vosUserinfoUrl(): string {
   if (host && port) return `http://${host}:${port}/v1000/oauth2/userinfo`;
   return 'http://172.17.0.1:8105/v1000/oauth2/userinfo';
 }
+
+export function viviHarnessBaseUrl(): string {
+  return (env.VIVI_HARNESS_BASE_URL?.trim() || 'http://v-harness:8080').replace(/\/+$/, '');
+}
+
+export function viviHarnessMcpOrigin(): string {
+  const explicit = env.VIVI_HARNESS_OPENTV_MCP_ORIGIN?.trim();
+  if (explicit) return explicit.replace(/\/+$/, '');
+  return `http://v-opentv:${env.OPENTV_PORT?.trim() || '41730'}`;
+}

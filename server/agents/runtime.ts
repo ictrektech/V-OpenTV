@@ -4,7 +4,7 @@ import { DirectorFunding, onCloudShortfall, prepareFirstTurn } from './director-
 import { isExcerptTextFile, isCodexLocalImageFile, sliceUtf8Bytes } from './attachment-excerpts.ts';
 import { BRAND } from '../../shared/brand.ts';
 import { codexBearer, registerTurn, turnEnvironment, turnHeaders } from '../local-auth.ts';
-import { buildExternalAgentEnv } from './environment.ts';
+import { buildExternalAgentEnv } from './environment.ts'; import { currentVosToken } from '../vos-auth.ts'; import { runViviHarnessTurn, VIVI_HARNESS_AGENT_ID } from './vivi-harness.ts';
 import { spawnManaged as spawn, stopAndCloseChild } from '../child-processes.ts';
 import { currentTextTarget, describeTextTarget, type TextRoute } from './text-target.ts';
 import { hasTextHistory, type CreateSessionInput, type UpdateAgentSessionPatch } from '../../shared/agent-session-utils.ts';
@@ -3859,9 +3859,9 @@ ${choiceHint}
     hasCompletedTool: () => boolean = () => false,
   ): Promise<void> {
     const canonicalAgentId = resolveAgentIdAlias(session.agentId);
+    if (canonicalAgentId === VIVI_HARNESS_AGENT_ID) { await runViviHarnessTurn({ session, prompt, instructions, mcpUrl: session.mode === 'plan' ? undefined : mcpUrl, signal: abortSignal, callbacks, token: currentVosToken() }); return; }
     const bin = await resolveDiscoveredAgentBinary(canonicalAgentId, this.autoDetect);
-    const selectedAgent = async () => (await discoverLocalAgents(this.autoDetect() ? {} : { only: canonicalAgentId }))
-      .find(agent => agent.id === canonicalAgentId);
+    const selectedAgent = async () => (await discoverLocalAgents(this.autoDetect() ? {} : { only: canonicalAgentId })).find(agent => agent.id === canonicalAgentId);
     if (!bin) {
       const message = `未检测到本地 CLI "${canonicalAgentId}"，请确认已安装并在 PATH 中，或切换为 ${BRAND.displayName} 原生智能体。`;
       throw canonicalAgentId === 'dsh' ? dshFailure('cli_unavailable', message) : new Error(message);

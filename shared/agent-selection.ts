@@ -1,6 +1,6 @@
 import type { LocalAgentInfo } from './types.ts';
 
-const supported = new Set(['codex', 'claude', 'agy', 'hermes', 'dsh']);
+const supported = new Set(['codex', 'claude', 'agy', 'hermes', 'dsh', 'vivi-harness']);
 
 export function normalizeAgentId(value?: string): string {
   const id = value?.trim();

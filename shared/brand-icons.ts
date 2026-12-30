@@ -21,6 +21,7 @@ export interface BrandIconSpec {
  */
 export const BRAND_ICON_SPECS: Readonly<Record<string, BrandIconSpec>> = Object.freeze({
   opentv: { symbol: 'opentv' },
+  'vivi-harness': { file: 'vivi-harness.svg' },
   opendesign: { file: 'opendesign.svg', monochrome: true },
   atlascloud: { file: 'atlascloud.svg', monochrome: true },
   fal: { file: 'fal-color.svg' },
@@ -116,6 +117,8 @@ const PROVIDER_ALIASES: Readonly<Record<string, string>> = Object.freeze({
 });
 
 const AGENT_ALIASES: Readonly<Record<string, string>> = Object.freeze({
+  'vivi-harness': 'vivi-harness',
+  viviharness: 'vivi-harness',
   'opentv-native': 'opentv',
   builtin: 'opentv',
   native: 'opentv',
