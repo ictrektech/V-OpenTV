@@ -31,7 +31,7 @@ import {
   listMcpToolSchemas,
   mcpClientApp,
   mcpServerInfo,
-  OPENTV_MCP_INSTRUCTIONS,
+  mcpInstructions,
   readMcpResourceByUri,
   type McpDeps,
   type McpResourceCatalogEntry,
@@ -642,7 +642,7 @@ async function handleJsonRpcMessage(
           resources: {},
         },
         serverInfo: mcpServerInfo(),
-        instructions: OPENTV_MCP_INSTRUCTIONS,
+        instructions: mcpInstructions(deps),
       });
     }
 
@@ -717,7 +717,7 @@ async function handleJsonRpcMessage(
 export async function handleMcpHttp(
   req: Request,
   serverDeps: {
-    studioOrigin?: string; turnTokenAuthenticated?: boolean; hosted?: boolean;
+    studioOrigin?: string; turnTokenAuthenticated?: boolean; hosted?: boolean; tokenExpiresAt?: number; tokenRotateUrl?: string;
     onFailure?: McpDeps['onFailure'];
     peer?: Peer;
     eventsShutdown?: AbortSignal;
@@ -913,7 +913,7 @@ export async function handleMcpHttp(
     clientApp: session?.clientApp,
     dshPanel: req.headers.get('X-OpenTV-Host') === 'dsh',
     locale: turn?.locale ?? req.headers.get('accept-language')?.split(',')[0]?.split(';')[0]?.trim(),
-    trackingContext: turn?.trackingContext ?? extractRequestTrackingContext(req, 'external_mcp'),
+    trackingContext: turn?.trackingContext ?? extractRequestTrackingContext(req, 'external_mcp'), ...(serverDeps.tokenExpiresAt ? { tokenExpiresAt: serverDeps.tokenExpiresAt, ...(serverDeps.tokenRotateUrl ? { tokenRotateUrl: serverDeps.tokenRotateUrl } : {}) } : {}),
   };
 
   const responses: Array<Record<string, unknown>> = [];

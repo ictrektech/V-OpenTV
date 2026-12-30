@@ -23,6 +23,27 @@ export function vosUserinfoUrl(): string {
   return 'http://172.17.0.1:8105/v1000/oauth2/userinfo';
 }
 
+export function vosTokenUrl(): string {
+  const explicit = env.VOS_TOKEN_URL?.trim();
+  if (explicit) return explicit;
+  try {
+    const url = new URL(vosUserinfoUrl());
+    url.pathname = url.pathname.replace(/\/userinfo\/?$/i, '/token');
+    return url.href;
+  } catch {
+    return 'http://172.17.0.1:8105/v1000/oauth2/token';
+  }
+}
+
+export function vosOidcClientId(): string {
+  return env.VOS_OIDC_CLIENT_ID?.trim() || 'com.ictrek.v-opentv';
+}
+
+export function vosInternalMcpOrigin(): string {
+  const explicit = env.OPENTV_INTERNAL_MCP_ORIGIN?.trim();
+  return (explicit || `http://v-opentv:${env.OPENTV_PORT?.trim() || '41730'}`).replace(/\/+$/, '');
+}
+
 export function viviHarnessBaseUrl(): string {
   return (env.VIVI_HARNESS_BASE_URL?.trim() || 'http://v-harness:8080').replace(/\/+$/, '');
 }

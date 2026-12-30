@@ -21,6 +21,8 @@ import { McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/server/mc
 import { toJsonSchemaCompat } from '@modelcontextprotocol/sdk/server/zod-json-schema-compat.js';
 import * as z from 'zod';
 import { normalizeNodeStylePresets, STYLE_PRESETS_SCHEMA } from './preset-schema.ts';
+import { mcpInstructions } from './token-hints.ts';
+export { mcpInstructions };
 import { WORKFLOW_TEMPLATE_CATEGORIES } from '../../shared/types.ts';
 import type {
   AspectRatio,
@@ -138,9 +140,6 @@ export function mcpServerInfo() {
   return { name: 'opentv', version: healthVersion() };
 }
 
-export const OPENTV_MCP_INSTRUCTIONS =
-  `${BRAND.displayName} Headless MCP server for local-first AI short dramas, motion comics, reference-drama adaptation, and infinite-canvas video workflows. Call opentv_doctor to inspect local readiness, read opentv://skills/director for canvas orchestration or opentv://skills/drama-adaptation when breaking down a reference video/URL for adaptation, use opentv_adapt_analyze / opentv_adapt_list_sources / opentv_adapt_get_source / opentv_adapt_draft_script / opentv_adapt_build_workflow for reusable 1-to-N short-drama adaptation shared with the /remake UI, import local files in one step with opentv_import_asset, track jobs with opentv_get_job/opentv_list_jobs, and verify outputs with opentv_inspect_media.`;
-
 export function mcpClientApp(name: unknown): string {
   if (typeof name !== 'string' || !name.trim()) return 'none';
   switch (name.trim().toLowerCase()) {
@@ -186,7 +185,7 @@ export interface McpDeps {
   transport?: 'http' | 'stdio';
   trackingContext?: RequestTrackingContext;
   skipToolCallTracking?: boolean;
-  locale?: string;
+  locale?: string; tokenExpiresAt?: number; tokenRotateUrl?: string;
 }
 
 function projectAccess(deps: McpDeps) {
@@ -3718,7 +3717,7 @@ export function createOpenTvMcpServer(deps: McpDeps, beforeTool?: () => Promise<
         tools: {},
         resources: {},
       },
-      instructions: OPENTV_MCP_INSTRUCTIONS,
+      instructions: mcpInstructions(deps),
     },
   );
 

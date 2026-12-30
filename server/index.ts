@@ -40,8 +40,8 @@ import { registerExamplePreviews, registerProductCovers } from './example-previe
 import { createLink } from './agent-models/link.ts';
 import { agentRoutes } from './agent-models/routes.ts';
 import { createAgentService } from './agent-models/service.ts';
-import { mcpArgs, REPO_ROOT } from './paths.ts'; import { bindHostOverride, vosModeEnabled, vosUserinfoUrl } from './vos-env.ts'; import { setupVosAuth } from './vos-server.ts';
-import { currentVosToken } from './vos-auth.ts';
+import { mcpArgs, REPO_ROOT } from './paths.ts'; import { bindHostOverride, vosInternalMcpOrigin, vosModeEnabled, vosUserinfoUrl } from './vos-env.ts'; import { buildVosMcpClientEntries, OpenTvMcpTokenStore } from './mcp/mcp-tokens.ts'; import { McpConnectionRegistry, registerMcpAccessRoutes } from './mcp/connections.ts'; import { setupVosAuth } from './vos-server.ts';
+import { currentVosToken, VosCredentialStore } from './vos-auth.ts';
 import { detectViviAgents } from './vos-agents.ts';
 import { publicBasePath } from './public-base.ts';
 import { browseNas, getNasOverview, mkdirInNas, readNasBinding, resolveNasTargetForBinding, saveAssetToNas, saveNasBinding } from './nas-output.ts';
@@ -308,7 +308,21 @@ export async function createServer(
   );
 
   const store = new ProjectStore(options.projectsDir, { hosted: !!options.canAccessProject || vosMode, settingsLocale: async () => (await providers.getUserSettings()).locale });
-  const vosAuth = vosMode && !options.canAccessProject ? await setupVosAuth(store, options, vosUserinfoUrl()) : undefined; const clientProject = (project: ProjectMetadata) => studioProject(project, store.mediaBatches);
+  const vosAuth = vosMode && !options.canAccessProject ? await setupVosAuth(store, options, vosUserinfoUrl()) : undefined; const mcpTokens = new OpenTvMcpTokenStore({ file: path.join(store.projectsRoot, '.mcp-access-tokens.json') }); const mcpConnections = new McpConnectionRegistry();
+  const vosCredentials = vosMode ? new VosCredentialStore({ file: path.join(store.projectsRoot, '.vos-credentials.json') }) : undefined;
+  if (vosAuth && vosCredentials) {
+    vosAuth.mcpTokenResolver = async (token) => {
+      const identity = await mcpTokens.resolve(token);
+      if (!identity) return undefined;
+      const vosToken = await vosCredentials.accessTokenFor(identity.key);
+      return { ...identity, token: vosToken ?? '' };
+    };
+    vosAuth.onVosToken = (identity, refreshToken) => vosCredentials.remember(identity.key, {
+      accessToken: identity.token,
+      ...(refreshToken ? { refreshToken } : {}),
+    });
+  }
+  const clientProject = (project: ProjectMetadata) => studioProject(project, store.mediaBatches);
   const env = process.env;
   const desktopApp = env.OPENTV_DESKTOP_APP === '1';
   const apiToken = desktopApp ? sessionToken() : undefined;
@@ -3275,53 +3289,15 @@ export async function createServer(
     const baseConfig = getClientConfigs(origin, REPO_ROOT, resources, session());
     if (mcpToken) c.header('Cache-Control', 'no-store');
     if (vosMode) {
-      const endpoint = vosMcpEndpoint(c.req.raw);
+      const identity = vosAuth?.identityFor(c.req.raw);
+      const issued = identity?.token ? await mcpTokens.getOrIssue(identity) : undefined;
+      const endpoint = vosMcpEndpoint(c.req.raw), internalEndpoint = `${vosInternalMcpOrigin()}/mcp`;
       const agents = await detectViviAgents(currentVosToken());
-      const clients: Array<{
-        id: string; hostId?: string; name: string; format: 'json'; pathHint: string;
-        configText: string; httpConfigText: string; stdioConfigText: string; supportsOneClickSetup: boolean;
-      }> = agents.map((agent) => {
-        const configText = JSON.stringify(
-          { mcpServers: { opentv: { type: 'http', url: endpoint } } },
-          null,
-          2,
-        );
-        return {
-          id: agent.appId,
-          hostId: agent.id,
-          name: `${agent.label} (${agent.engine})`,
-          format: 'json' as const,
-          pathHint: 'MCPHub / 远程 MCP',
-          configText,
-          httpConfigText: configText,
-          stdioConfigText: configText,
-          supportsOneClickSetup: false,
-        };
-      });
-      if (clients.length === 0) {
-        const configText = JSON.stringify({ mcpServers: { opentv: { type: 'http', url: endpoint } } }, null, 2);
-        clients.push({
-          id: 'mcp-client',
-          hostId: 'mcp',
-          name: (c.req.header('accept-language') ?? '').toLowerCase().includes('zh') ? '通用 MCP 客户端' : 'Generic MCP client',
-          format: 'json' as const,
-          pathHint: 'MCPHub / 远程 MCP',
-          configText,
-          httpConfigText: configText,
-          stdioConfigText: configText,
-          supportsOneClickSetup: false,
-        });
-      }
+      c.header('Cache-Control', 'no-store');
       return c.json({
-        ...baseConfig,
-        endpoint,
-        clients,
-        vosMode: true,
-        vosAgents: agents,
-        availableSkills: resources.map(resource => resource.name),
-        translocated: false,
-        failedHosts: [],
-        newHosts: [],
+        ...baseConfig, endpoint, internalEndpoint, clients: buildVosMcpClientEntries(agents, endpoint, internalEndpoint, issued?.token ?? ''), vosMode: true, vosAgents: agents, connections: mcpConnections.list(identity?.key),
+        ...(issued ? { tokenExpiresAt: new Date(issued.expiresAt).toISOString() } : {}),
+        availableSkills: resources.map(resource => resource.name), translocated: false, failedHosts: [], newHosts: [],
       });
     }
     const statusReport = await inspectMcpHostStatuses({
@@ -3329,7 +3305,7 @@ export async function createServer(
       endpoint: baseConfig.endpoint,
     });
     return c.json({
-      ...baseConfig,
+      ...baseConfig, connections: mcpConnections.list(),
       translocated: statusReport.translocated,
       availableSkills: statusReport.availableSkills,
       appVersion: statusReport.appVersion,
@@ -3346,6 +3322,8 @@ export async function createServer(
       })),
     });
   });
+
+  registerMcpAccessRoutes(api, { vosMode, vosAuth, mcpTokens, connections: mcpConnections });
 
   // Only our own MCP probes need desktop catalog verification. Keep these
   // settings out of external agent environments and persisted host entries.
@@ -3524,20 +3502,27 @@ export async function createServer(
   };
 
   const remake = lazyRemake({ hosted: !!options.canAccessProject, store, providers, tracker, onProjectCreated: watchCreatedProject });
-  app.all('/mcp', async (c) => {
+  const handleMcpRequest = async (c: Context) => {
     const { handleMcpHttp } = await import('./mcp/http.ts');
     const { adaptService } = await remake(); const mcpAuth = turnMcpAuthorization(c.req.raw, k => agentRuntime.getMcpTurn(k));
-    return handleMcpHttp(c.req.raw, {
+    const bearer = /^Bearer\s+(.+)$/i.exec(c.req.header('authorization') ?? '')?.[1]?.trim() ?? '';
+    const tokenExpiresAt = bearer.startsWith('otv_mcp_') ? await mcpTokens.expiresAtFor(bearer) : undefined;
+    const tokenRotateUrl = tokenExpiresAt ? `${vosMcpEndpoint(c.req.raw).replace(/\/mcp$/, '')}/api/mcp/token/rotate` : undefined;
+    return mcpConnections.observe(c.req.raw, vosAuth?.identityFor(c.req.raw), () => handleMcpHttp(c.req.raw, {
       onFailure: failure('mcp'), peer: peerSocket(c),
       studioOrigin: currentBaseUrl, turnTokenAuthenticated: mcpAuth.turnTokenAuthenticated,
       hosted: !!options.canAccessProject || vosMode,
+      ...(tokenExpiresAt ? { tokenExpiresAt, tokenRotateUrl } : {}),
       canAccessProject: mcpAuth.canAccessProject ?? (options.canAccessProject ? id => canReadProject(c, id) : undefined),
       eventsShutdown: http.signal,
       store, executor, providers, templateStore, adaptService,
       onProjectCreated: watchCreatedProject,
       skillStore, agentRuntime, tracker,
-    });
-  });
+    }));
+  };
+  app.all('/mcp', handleMcpRequest);
+  const mcpBasePath = publicBasePath();
+  if (mcpBasePath) app.all(`${mcpBasePath}/mcp`, handleMcpRequest);
 
   mountLazyRemake(app, remake);
   mountLazyInteractive(app, lazyInteractive({
