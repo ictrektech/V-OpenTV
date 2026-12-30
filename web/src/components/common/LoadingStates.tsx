@@ -9,7 +9,7 @@ import RiTimeLine from 'open-design-ui/icons/time-line';
 import { cn } from 'open-design-ui/cn';
 import { IconButton } from 'open-design-ui/icon-button';
 import type { NodeStatus, NodeType } from '@shared/types';
-import { formatQueuedReason, getQueueCopy } from '@/i18n/video-orders';
+import { formatQueuedReason, queueCopy } from '@/i18n/video-orders';
 import { useAppStore } from '@/store/useAppStore';
 import '@/styles/loading.css';
 
@@ -135,7 +135,6 @@ export const NodeGenerationOverlay: React.FC<NodeGenerationOverlayProps> = ({
   nodeId,
   nodeType,
   status,
-  isZh,
 }) => {
   const activeProjectId = useAppStore((s) => s.activeProjectId);
   const activeCanvasId = useAppStore((s) => s.activeCanvasId);
@@ -198,7 +197,7 @@ export const NodeGenerationOverlay: React.FC<NodeGenerationOverlayProps> = ({
   }, [startMs, isQueued]);
 
   const locale = useAppStore(s => s.locale);
-  const qCopy = getQueueCopy(isZh);
+  const qCopy = queueCopy[locale];
   const stageMessage = isQueued
     ? formatQueuedReason(job, locale)
     : job?.message ? formatProgress(job.message, locale) : qCopy.generating;

@@ -1,4 +1,5 @@
 import type { TemplateInput } from '../shared/canvas-groups.ts';
+import './i18n-extra.ts';
 import { rm, readFile, stat } from './projects/project-files.ts';
 import { projectListResponse } from './projects/listing.ts';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -3794,7 +3795,6 @@ export async function startServer(options: ServerOptions = {}): Promise<OpenTvSe
   await handle.listen(options.port, options.host);
   return handle;
 }
-
 const entryArg = process.argv[1];
 if (entryArg && path.resolve(entryArg) === path.resolve(__filename)) {
   runServer(startServer, process.env);

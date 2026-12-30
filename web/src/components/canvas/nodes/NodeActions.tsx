@@ -6,7 +6,7 @@ import RiPlayLine from 'open-design-ui/icons/play-line';
 import RiZoomInLine from 'open-design-ui/icons/zoom-in-line';
 import { DuplicateIcon } from '@/components/common/ToolIcons';
 import { IconButton } from 'open-design-ui/icon-button';
-import { getQueueCopy } from '@/i18n/video-orders';
+import { queueCopy } from '@/i18n/video-orders';
 import { useAppStore } from '@/store/useAppStore';
 import { useI18n } from '@/store/useI18n';
 
@@ -22,7 +22,8 @@ interface NodeActionsProps {
 
 export function NodeActions({ id, busy, queued = false, hovered, runDisabledReason, onPreview, onExpand }: NodeActionsProps) {
   const zh = useAppStore(s => s.locale === 'zh-CN');
-  const qCopy = getQueueCopy(zh);
+  const locale = useAppStore(s => s.locale);
+  const qCopy = queueCopy[locale];
   const expandLabel = useI18n().imageExpand.action;
   const run = useAppStore(s => s.runNode);
   const branch = useAppStore(s => s.branchNode);

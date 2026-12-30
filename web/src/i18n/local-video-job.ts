@@ -22,7 +22,7 @@ const messages = withLocaleFallback({
     cancelled: '동영상 생성이 취소되었습니다.',
     expired: '동영상 생성 작업이 만료되었습니다. 새 작업을 시작하세요.',
   }
-});
+}, 'local-video-job.messages');
 
 // Canvas nodes can retain just the server message, without a structured error code.
 export function localVideoJobMessage(raw: string, locale: Locale) {

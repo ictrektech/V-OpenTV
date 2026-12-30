@@ -34,6 +34,30 @@ export const failureGuide = withLocaleFallback({
     timeout: '생성 시간 초과', upstream: '상위 노드가 완료되지 않아 건너뛰었습니다. 실패한 상위 노드를 먼저 다시 시도하세요.',
     batch: (n: number) => n === 1 ? '다시 실행하면 1개가 생성되고 비용이 다시 청구됩니다.' : `다시 실행하면 ${n}개 모두 다시 생성되고 전체 비용이 다시 청구됩니다. 이미 성공한 항목도 차감되지 않습니다.`,
   },
+  'zh-TW': {
+    network: '網路異常或逾時 · 檢查網路連線', policy: '內容審核未通過 · 換圖或修改提示詞',
+    balance: '餘額不足 · 請儲值', input: '缺少輸入 · 補全素材或提示詞',
+    order: '訂單待核對 · 可能已扣費，請先查看原訂單', skipped: '上游失敗，已略過 · 先處理上游節點',
+    other: '其他錯誤 · 查看節點錯誤詳情', locate: '定位到節點', close: '關閉提示',
+    timeout: '生成逾時', upstream: '上游節點未完成，已略過。請先重試失敗的上游節點。',
+    batch: (n: number) => n === 1 ? '重新執行會生成 1 條並重新計費。' : `重新執行會重新生成全部 ${n} 條並重新計費，已成功的不抵扣。`,
+  },
+  'fr-FR': {
+    network: 'Erreur réseau ou délai dépassé · Vérifiez votre connexion', policy: 'Contenu bloqué · Remplacez l’image ou modifiez le prompt',
+    balance: 'Solde insuffisant · Rechargez', input: 'Entrée manquante · Ajoutez un média ou un prompt',
+    order: 'Débit possible · Vérifiez d’abord la commande d’origine', skipped: 'Ignoré · Corrigez d’abord le nœud amont en échec',
+    other: 'Autre erreur · Vérifiez le nœud pour plus de détails', locate: 'Localiser le nœud', close: 'Fermer',
+    timeout: 'Délai de génération dépassé', upstream: 'Ignoré car un nœud amont ne s’est pas terminé. Relancez d’abord le nœud amont en échec.',
+    batch: (n: number) => n === 1 ? 'Une nouvelle exécution génère 1 élément et vous facture à nouveau.' : `Une nouvelle exécution régénère et facture les ${n} éléments. Les éléments réussis ne sont pas crédités.`,
+  },
+  'ru-RU': {
+    network: 'Ошибка сети или тайм-аут · Проверьте подключение', policy: 'Контент заблокирован · Замените изображение или измените запрос',
+    balance: 'Недостаточно средств · Пополните баланс', input: 'Не хватает данных · Добавьте медиа или запрос',
+    order: 'Возможное списание · Сначала проверьте исходный заказ', skipped: 'Пропущено · Сначала исправьте исходный узел с ошибкой',
+    other: 'Другая ошибка · Проверьте детали узла', locate: 'Найти узел', close: 'Закрыть',
+    timeout: 'Время генерации истекло', upstream: 'Пропущено, так как исходный узел не завершился. Сначала повторите неудавшийся исходный узел.',
+    batch: (n: number) => n === 1 ? 'Повторный запуск создаст 1 элемент и снова спишет средства.' : `Повторный запуск заново создаст и спишет средства за все ${n} элементов. Успешные элементы не компенсируются.`,
+  },
 });
 
 export function warningCount(batchCount?: number) {

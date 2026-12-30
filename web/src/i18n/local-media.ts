@@ -26,8 +26,8 @@ export function comfyOperationMessage(message: string, locale: Locale) {
 }
 
 function directOperation(raw: string, locale: Locale) {
-  if (/^Local ComfyUI\/FreeVideo \/history failed \(HTTP 40[13]\)$/.test(raw)) return withLocaleFallback(comfyErrors.history)[locale];
-  if (/^ComfyUI \/upload\/image failed \(HTTP [45]\d\d\)(?::|$)/.test(raw)) return withLocaleFallback(comfyErrors.upload)[locale];
+  if (/^Local ComfyUI\/FreeVideo \/history failed \(HTTP 40[13]\)$/.test(raw)) return withLocaleFallback(comfyErrors.history, 'comfy-errors.history')[locale];
+  if (/^ComfyUI \/upload\/image failed \(HTTP [45]\d\d\)(?::|$)/.test(raw)) return withLocaleFallback(comfyErrors.upload, 'comfy-errors.upload')[locale];
 }
 
 // Saved jobs and canvas nodes retain only the server message.
@@ -35,10 +35,14 @@ export function localMediaMessage(message: string | undefined, locale: Locale) {
   if (!message) return;
   const operation = comfyOperationMessage(message, locale);
   if (operation) return operation;
-  for (const copy of [withLocaleFallback(comfyErrors.history), withLocaleFallback(comfyErrors.upload)]) {
+  for (const copy of [withLocaleFallback(comfyErrors.history, 'comfy-errors.history'), withLocaleFallback(comfyErrors.upload, 'comfy-errors.upload')]) {
     if (Object.values(copy).includes(message)) return copy[locale];
   }
-  for (const copy of [...Object.values(errors), ...Object.values(videoErrors)].map(group => withLocaleFallback(group as Record<string, string> & { 'en-US': string }))) {
+  const groups = [
+    ...Object.entries(errors).map(([key, group]) => withLocaleFallback(group as Record<string, string> & { 'en-US': string }, `local-image-errors.${key}`)),
+    ...Object.entries(videoErrors).map(([key, group]) => withLocaleFallback(group as Record<string, string> & { 'en-US': string }, `local-video-errors.${key}`)),
+  ];
+  for (const copy of groups) {
     if (Object.values(copy).includes(message)) return copy[locale];
     for (const hint of Object.values(copy)) {
       if (message.endsWith(' · ' + hint)) return message.slice(0, -hint.length) + copy[locale];

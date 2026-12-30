@@ -23,6 +23,42 @@ const copy = {
     updated: 'OpenDesign plan updated.',
     pending: 'Plan updates may take time. We’ll check again, or you can select Refresh balance.',
   },
+  'zh-TW': {
+    current: (plan: string) => `目前 · ${plan}`,
+    local: '本機創作版',
+    manage: '管理訂閱',
+    upgrade: '升級 Plus',
+    description: '登入後免設定金鑰。Plus 及以上方案支援託管生圖、生影片、生音訊和高並行批次生成。Go 僅含文字和程式碼模型。',
+    perk: 'Plus 起解鎖託管圖像、影片和音訊模型',
+    estimate: (rate: number) => `僅影片，12 鏡 × 5 秒 = 60 秒，按 $${rate}/秒估算`,
+    tierFailure: '上次生成因方案限制失敗，未扣費',
+    updated: '已同步最新 OpenDesign 方案',
+    pending: '方案到帳可能延遲，將自動複查。也可點擊「重新整理餘額」。',
+  },
+  'fr-FR': {
+    current: (plan: string) => `Actuel · ${plan}`,
+    local: 'Studio local',
+    manage: 'Gérer l’abonnement',
+    upgrade: 'Passer à Plus',
+    description: 'Connectez-vous sans clé API. Les offres Plus et supérieures incluent la génération hébergée d’images, de vidéos et d’audios ainsi qu’une concurrence par lots plus élevée. Go couvre uniquement le texte et le code.',
+    perk: 'Plus débloque les modèles hébergés d’image, de vidéo et d’audio',
+    estimate: (rate: number) => `Vidéo uniquement, 12 plans × 5 s = 60 s à $${rate}/s`,
+    tierFailure: 'La dernière génération a échoué à cause d’une limite d’offre. Aucun frais.',
+    updated: 'Offre OpenDesign mise à jour.',
+    pending: 'La mise à jour de l’offre peut prendre du temps. Nous revérifierons, ou sélectionnez Actualiser le solde.',
+  },
+  'ru-RU': {
+    current: (plan: string) => `Текущий · ${plan}`,
+    local: 'Локальная студия',
+    manage: 'Управлять подпиской',
+    upgrade: 'Перейти на Plus',
+    description: 'Войдите без API-ключей. Планы Plus и выше включают размещённую генерацию изображений, видео и аудио и повышенную пакетную параллельность. Go включает только текст и код.',
+    perk: 'Plus открывает размещённые модели изображений, видео и аудио',
+    estimate: (rate: number) => `Только видео, 12 кадров × 5 с = 60 с по $${rate}/с`,
+    tierFailure: 'Последняя генерация не удалась из-за ограничения плана. Списание не производилось.',
+    updated: 'План OpenDesign обновлён.',
+    pending: 'Обновление плана может занять время. Мы проверим снова, или нажмите «Обновить баланс».',
+  },
 };
 
-export const membership = { ...copy, 'ja-JP': copy['en-US'], 'ko-KR': copy['en-US'], 'zh-TW': copy['en-US'], 'fr-FR': copy['en-US'], 'ru-RU': copy['en-US'] };
+export const membership = { ...copy, 'ja-JP': copy['en-US'], 'ko-KR': copy['en-US'] };

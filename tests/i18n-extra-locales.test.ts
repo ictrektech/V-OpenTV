@@ -5,6 +5,12 @@ import { storageText } from '../shared/storage.ts';
 import { parseUiLocale } from '../shared/ui-preferences.ts';
 import { matchLanguage, locales, type Locale } from '../web/src/i18n/locale.ts';
 import { creationFailure } from '../web/src/i18n/creation-failure.ts';
+import { validationMessage } from '../shared/node-validation.ts';
+import { workflowValidationPrefix } from '../shared/node-validation-extra.ts';
+import zhTwOverlay from '../shared/i18n-extra/zh-TW.json' with { type: 'json' };
+import frOverlay from '../shared/i18n-extra/fr-FR.json' with { type: 'json' };
+import ruOverlay from '../shared/i18n-extra/ru-RU.json' with { type: 'json' };
+import validationExtra from '../shared/node-validation-extra.json' with { type: 'json' };
 import { createTestViteModuleLoader } from './helpers/vite-loader.ts';
 
 const extraLocales = ['zh-TW', 'fr-FR', 'ru-RU'] as const;
@@ -104,4 +110,20 @@ test('locale matchers distinguish Traditional Chinese and map fr/ru tags', () =>
   assert.equal(parseUiLocale('fr-CA'), 'fr-FR');
   assert.equal(parseUiLocale('ru'), 'ru-RU');
   assert.equal(parseUiLocale('es-ES'), undefined);
+});
+
+test('extra locales cover fallback overlays and validation messages', () => {
+  const overlays = { 'zh-TW': zhTwOverlay, 'fr-FR': frOverlay, 'ru-RU': ruOverlay };
+  const expectedOverlayKeys = messageKeys(zhTwOverlay);
+  const expectedValidationKeys = Object.keys(validationExtra['zh-TW']).sort();
+  for (const locale of extraLocales) {
+    assert.deepEqual(messageKeys(overlays[locale]), expectedOverlayKeys, locale + ' overlay');
+    assert.deepEqual(Object.keys(validationExtra[locale]).sort(), expectedValidationKeys, locale + ' validation');
+    const localized = validationMessage('video_upscale_unsupported', locale);
+    assert.equal(localized, validationExtra[locale].video_upscale_unsupported);
+    assert.notEqual(localized, validationMessage('video_upscale_unsupported', 'en-US'));
+  }
+  assert.match(workflowValidationPrefix('zh-TW', '镜头'), /節點「镜头」/);
+  assert.match(workflowValidationPrefix('fr-FR', 'Shot'), /Nœud « Shot »/);
+  assert.match(workflowValidationPrefix('ru-RU', 'Shot'), /Узел «Shot»/);
 });

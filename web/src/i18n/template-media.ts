@@ -40,13 +40,60 @@ const messages = withLocaleFallback({
     large: '템플릿 미디어 파일은 각각 256MB 이하여야 합니다.',
     download: '템플릿 미디어를 다운로드하거나 저장하지 못했습니다. 링크, 네트워크 연결, 디스크 공간을 확인한 후 다시 시도하세요.',
   },
+  'zh-TW': {
+    source: '找不到來源素材檔案，請確認素材未被刪除',
+    upload: '上傳檔案無效或超出大小限制（最大 50 MB），請檢查後重試',
+    builtIn: '內建模板不支援刪除', name: '請輸入模板名稱',
+    archive: '壓縮檔內有多個專案資料夾，請每次只匯入一個專案',
+    missing: '找不到該模板，請重新整理後重試',
+    corrupt: '模板素材已損壞或格式不符，請替換素材。',
+    large: '模板素材過大，單一檔案不能超過 256 MB。',
+    download: '模板素材下載或快取失敗，請檢查連結、網路和磁碟空間後重試。',
+  },
+  'fr-FR': {
+    source: 'Ressource source introuvable.',
+    upload: 'Le fichier importé est vide ou dépasse la limite de 50 Mo.',
+    builtIn: 'Les modèles intégrés ne peuvent pas être supprimés.', name: 'Le nom du modèle est requis.',
+    archive: 'Cette archive contient plusieurs dossiers de projet. Importez un projet à la fois.',
+    missing: 'Modèle introuvable. Actualisez et réessayez.',
+    corrupt: 'Les ressources du modèle sont endommagées ou au format non pris en charge. Remplacez-les.',
+    large: 'Les ressources du modèle sont trop volumineuses : 256 Mo maximum par fichier.',
+    download: 'Impossible de télécharger ou mettre en cache les ressources du modèle. Vérifiez le lien, le réseau et l’espace disque, puis réessayez.',
+  },
+  'ru-RU': {
+    source: 'Исходный материал не найден.',
+    upload: 'Загруженный файл пуст или превышает лимит 50 МБ.',
+    builtIn: 'Встроенные шаблоны нельзя удалить.', name: 'Укажите название шаблона.',
+    archive: 'Этот архив содержит несколько папок проектов. Импортируйте проекты по одному.',
+    missing: 'Шаблон не найден. Обновите и повторите попытку.',
+    corrupt: 'Материалы шаблона повреждены или имеют неподдерживаемый формат. Замените их.',
+    large: 'Материалы шаблона слишком велики: не более 256 МБ на файл.',
+    download: 'Не удалось загрузить или сохранить материалы шаблона. Проверьте ссылку, сеть и свободное место на диске и повторите попытку.',
+  },
 });
 
-const zhFallbacks: Array<[RegExp, string]> = [
-  [/^failed\s+to\s+(instantiate|open)\s+template$/i, '打开模板失败，请稍后重试'],
-  [/^failed\s+to\s+save\s+template$/i, '保存模板失败，请稍后重试'],
-  [/^failed\s+to\s+delete\s+template$/i, '删除模板失败，请稍后重试'],
-];
+const actionFallbacks: Partial<Record<Locale, Array<[RegExp, string]>>> = {
+  'zh-CN': [
+    [/^failed\s+to\s+(instantiate|open)\s+template$/i, '打开模板失败，请稍后重试'],
+    [/^failed\s+to\s+save\s+template$/i, '保存模板失败，请稍后重试'],
+    [/^failed\s+to\s+delete\s+template$/i, '删除模板失败，请稍后重试'],
+  ],
+  'zh-TW': [
+    [/^failed\s+to\s+(instantiate|open)\s+template$/i, '開啟模板失敗，請稍後重試'],
+    [/^failed\s+to\s+save\s+template$/i, '儲存模板失敗，請稍後重試'],
+    [/^failed\s+to\s+delete\s+template$/i, '刪除模板失敗，請稍後重試'],
+  ],
+  'fr-FR': [
+    [/^failed\s+to\s+(instantiate|open)\s+template$/i, 'Impossible d’ouvrir le modèle. Réessayez plus tard.'],
+    [/^failed\s+to\s+save\s+template$/i, 'Impossible d’enregistrer le modèle. Réessayez plus tard.'],
+    [/^failed\s+to\s+delete\s+template$/i, 'Impossible de supprimer le modèle. Réessayez plus tard.'],
+  ],
+  'ru-RU': [
+    [/^failed\s+to\s+(instantiate|open)\s+template$/i, 'Не удалось открыть шаблон. Повторите позже.'],
+    [/^failed\s+to\s+save\s+template$/i, 'Не удалось сохранить шаблон. Повторите позже.'],
+    [/^failed\s+to\s+delete\s+template$/i, 'Не удалось удалить шаблон. Повторите позже.'],
+  ],
+};
 
 export function templateMediaMessage(raw: string, locale: Locale) {
   if (/source\s+asset\s+not\s+found/i.test(raw)) return messages[locale].source;
@@ -56,9 +103,7 @@ export function templateMediaMessage(raw: string, locale: Locale) {
   if (/cannot\s+delete\s+built-in\s+workflow\s+template/i.test(raw)) return messages[locale].builtIn;
   if (/template\s+name\s+is\s+required/i.test(raw)) return messages[locale].name;
   if (/^Invalid archive: contains \d+ project folders/.test(raw)) return messages[locale].archive;
-  if (locale === 'zh-CN') {
-    for (const [pattern, text] of zhFallbacks) if (pattern.test(raw)) return text;
-  }
+  for (const [pattern, text] of actionFallbacks[locale] ?? []) if (pattern.test(raw)) return text;
   if (/template\s+not\s+found/i.test(raw)) return messages[locale].missing;
   const key = (Object.keys(templateMediaErrors) as Array<keyof typeof templateMediaErrors>)
     .find(key => templateMediaErrors[key] === raw);

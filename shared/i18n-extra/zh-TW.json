@@ -1,0 +1,58 @@
+{
+  "content-policy.inputImageNotice": "這張圖片未通過內容審核，可能包含真人臉部，請換一張再試。",
+  "content-policy.outputPolicyNotice": "生成結果未通過安全審核，請調整描述後重試。",
+  "connection.labels": {
+    "offline": "網路已中斷，雲端功能暫不可用。",
+    "slow": "網路較慢，上傳和生成可能需要更長時間。",
+    "service": "本機服務已離線，按 {shortcut} 重試。",
+    "close": "關閉"
+  },
+  "local-video-job.messages": {
+    "failed": "影片生成失敗，請檢查伺服器日誌。",
+    "cancelled": "影片生成工作已取消。",
+    "expired": "影片生成工作已過期，請重新提交。"
+  },
+  "workflow-failure-hints.toastHints": {
+    "timeout": "生成逾時",
+    "upstream": "上游節點未完成，已略過。請先重試失敗的上游節點。"
+  },
+  "byok-hints.copy": {
+    "balance": "供應商帳戶餘額不足，請核對餘額或切換到其他已設定的模型。",
+    "missing": "找不到這個模型，請同步模型後從供應商列表複製完整的模型 ID。",
+    "denied": "金鑰沒有權限，請在供應商後台開通存取權限或改用已授權的金鑰。"
+  },
+  "sculta-setup.copy": {
+    "storage": "無法寫入專案。請檢查資料夾權限和剩餘磁碟空間後重試。",
+    "ready": "可離線建模",
+    "files": "建模檔案缺失或損壞。請修復桌面應用安裝後重試。",
+    "blocked": "建模工具被阻止執行。請檢查檔案權限和安全軟體的攔截記錄後重試。",
+    "version": "建模工具版本不相容。請重新安裝桌面應用後重試。",
+    "runtime": "建模工具無法啟動。請檢查安全軟體並修復桌面應用安裝後重試。"
+  },
+  "comfy-errors.history": "本機 ComfyUI 拒絕查詢工作狀態。工作可能已提交，請先查看 ComfyUI 佇列。",
+  "comfy-errors.upload": "參考素材上傳失敗，請檢查網路或素材格式後重試",
+  "local-image-errors.backend_response": "本機生成失敗，請查看引擎日誌。",
+  "local-image-errors.engine_not_ready": "本機 H3 尚未就緒。請在設定中啟用並啟動引擎。",
+  "local-image-errors.endpoint_unsupported": "此端點不支援生圖。請切換到支援生圖的引擎。",
+  "local-image-errors.invalid_request": "本機 H3 拒絕了請求。請檢查圖片尺寸和模型。",
+  "local-image-errors.connection_failed": "無法連線本機 H3。請檢查服務位址和連接埠。",
+  "local-video-errors.node": "缺少此節點。請在 ComfyUI 中安裝該節點並重新啟動引擎。",
+  "local-video-errors.model": "此模型不可用。請在本機引擎中安裝並載入該模型。",
+  "local-video-errors.endpoint": "影片端點不可用。請在設定中核對引擎和服務位址。",
+  "local-video-errors.invalid_request": "本機 H3 拒絕了影片請求。請檢查模型、影片尺寸和輸入素材。",
+  "local-video-errors.engine_not_ready": "本機 H3 忙碌中或仍在載入，請等引擎就緒後重試。",
+  "local-video-errors.connection_failed": "無法連線本機 H3。請檢查服務位址和連接埠。",
+  "local-video-errors.response": "本機 H3 回傳錯誤，請查看引擎日誌。",
+  "single-reference-image": "目前影片通道僅支援一張參考圖，請移除多餘圖片或切換到支援多張參考圖的通道。",
+  "imagineart-copy.publicMedia": "ImagineArt 只接受公網 HTTPS 媒體連結。請移除本機檔案和畫布上生成的媒體，或更換供應商。",
+  "video-error-copy.firstLastModeRequired": "請切換到首尾幀模式，並為目前模型提供首幀和尾幀圖片。",
+  "video-error-copy.videoDownloadFailed": "影片已生成但下載失敗，可恢復或重試",
+  "video-error-copy.videoDownloadAdaptRecovery": "影片已成片但下載失敗，可取回原影片",
+  "video-error-copy.videoDownloadAuthExpired": "OpenDesign 登入已過期，目前畫布與提示詞已保留",
+  "video-error-copy.video_ref_unsupported": "目前模型暫不支援這種音影片參考組合。可切換模型，或移除不支援的參考素材。",
+  "video-error-copy.video_ref_invalid": "請檢查參考素材的類型、大小和時長。每類音影片總長最多 15 秒，Runway 本機檔案編碼後每個最多 5 MB。",
+  "video-error-copy.video_ref_role": "請切回全能參考，或先移除不符合目前模式的參考素材。",
+  "video-error-copy.upscale.video_upscale_url": "請在高畫質放大參數中填寫一條可公開存取的 HTTPS 影片連結，並移除其他素材。",
+  "video-error-copy.upscale.video_upscale_single": "請只保留一段來源影片，移除其他影片、圖片和音訊。",
+  "video-error-copy.upscale.video_upscale_unsupported": "目前通道暫不支援影片高畫質放大，請選擇支援影片高畫質放大的模型。"
+}

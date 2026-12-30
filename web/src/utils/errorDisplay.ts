@@ -21,8 +21,8 @@ import {
   videoDownloadAuthExpiredMessage,
   videoDownloadFailureMessage,
 } from '../../../shared/video-download-error.ts';
-const videoResponseCopy = withLocaleFallback(videoErrors.response);
-const singleImageCopy = withLocaleFallback(singleImage);
+const videoResponseCopy = withLocaleFallback(videoErrors.response, 'local-video-errors.response');
+const singleImageCopy = withLocaleFallback(singleImage, 'single-reference-image');
 
 // Defer the brand pattern so mounted builds can drop this module from the store entry.
 function archivePattern() {
@@ -238,7 +238,7 @@ export function formatUserError(
   const raw = localizeWorkflowSummary(message, locale);
   if (Object.values(singleImageCopy).includes(raw)) return singleImageCopy[locale];
   if (opts?.errorCode === 'input_image_rejected' || isInputImageRejection(raw)) return inputImageNotice[locale];
-  const mediaHint = withLocaleFallback(imagineArtCopy.publicMedia);
+  const mediaHint = withLocaleFallback(imagineArtCopy.publicMedia, 'imagineart-copy.publicMedia');
   if (raw.endsWith(mediaHint['en-US'])) return raw.slice(0, -mediaHint['en-US'].length) + mediaHint[locale];
   const issue = scultaSetupIssue(raw);
   if (issue) return scultaSetup[locale][issue];

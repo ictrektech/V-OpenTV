@@ -8,5 +8,20 @@
     "unconfirmed": "Reference image editing is unconfirmed for this model. Check the editing protocol in Settings.",
     "missing_endpoint": "This provider has no available endpoint for this task.",
     "editing_unsupported": "This model does not support reference image editing."
+  },
+  "zh-TW": {
+    "unconfirmed": "尚未確認目前模型支援參考圖編輯。請在設定中確認編輯協定。",
+    "missing_endpoint": "目前通道沒有可用於此任務的端點。",
+    "editing_unsupported": "目前模型不支援參考圖編輯。"
+  },
+  "fr-FR": {
+    "unconfirmed": "L’édition d’images de référence n’est pas confirmée pour ce modèle. Vérifiez le protocole d’édition dans Paramètres.",
+    "missing_endpoint": "Ce fournisseur n’a pas de point de terminaison disponible pour cette tâche.",
+    "editing_unsupported": "Ce modèle ne prend pas en charge l’édition d’images de référence."
+  },
+  "ru-RU": {
+    "unconfirmed": "Редактирование референсных изображений для этой модели не подтверждено. Проверьте протокол редактирования в Настройках.",
+    "missing_endpoint": "У этого поставщика нет доступной конечной точки для этой задачи.",
+    "editing_unsupported": "Эта модель не поддерживает редактирование референсных изображений."
   }
 }

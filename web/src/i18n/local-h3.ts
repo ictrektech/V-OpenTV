@@ -5,9 +5,16 @@ import type {
   LocalH3HardwareInfo,
   LocalH3RecommendationCode,
 } from '../../../shared/types.ts';
+import {
+  LOCAL_H3_ENGINE_MODE_COPY_EXTRA,
+  LOCAL_H3_EXTERNAL_SERVER_COPY_EXTRA,
+  LOCAL_H3_SYSTEM_REQUIREMENTS_EXTRA,
+  formatLocalH3ExtraSummary as formatExtraSummary,
+  formatLocalH3NcnnGuidanceExtra,
+} from './local-h3-extra.ts';
 import type { Locale } from './locale.ts';
 
-export type LocalH3Locale = 'zh-CN' | 'en-US';
+export type LocalH3Locale = 'zh-CN' | 'en-US' | 'zh-TW' | 'fr-FR' | 'ru-RU';
 
 export interface LocalH3SpecRow {
   key: string;
@@ -243,6 +250,7 @@ const LOCAL_H3_SYSTEM_REQUIREMENTS = withLocaleFallback<LocalH3SystemRequirement
     cloudNote:
       '4 GB RAM + 6 GB VRAM 이상 Vulkan GPU(NVIDIA/AMD/Intel)는 h3-ncnn-vulkan으로 비양자화 BF16 MiniMax H3를 로컬 실행할 수 있으며, 미지원 환경에서는 클라우드 minimax/h3-developer(약 $0.015/초)를 사용할 수 있습니다.',
   },
+  ...LOCAL_H3_SYSTEM_REQUIREMENTS_EXTRA,
 });
 
 export function getLocalH3SystemRequirementsCopy(locale?: string): LocalH3SystemRequirementsCopy {
@@ -347,11 +355,15 @@ export function formatLocalH3HardwareBadge(
   hardware: LocalH3HardwareInfo,
   locale: LocalH3Locale,
 ): string {
-  const isZh = locale === 'zh-CN';
+  const words = locale === 'zh-CN' ? { vram: '显存', unified: '统一内存', ram: '内存' }
+    : locale === 'zh-TW' ? { vram: '顯存', unified: '統一記憶體', ram: '記憶體' }
+      : locale === 'fr-FR' ? { vram: 'VRAM', unified: 'RAM unifiée', ram: 'RAM' }
+        : locale === 'ru-RU' ? { vram: 'VRAM', unified: 'объединённая память', ram: 'ОЗУ' }
+          : { vram: 'VRAM', unified: 'Unified RAM', ram: 'RAM' };
   if (hardware.gpuVendor === 'nvidia') {
     const vram =
       hardware.vramGb !== undefined
-        ? ` · ${hardware.vramGb} GB ${isZh ? '显存' : 'VRAM'}`
+        ? ` · ${hardware.vramGb} GB ${words.vram}`
         : '';
     const cap = hardware.computeCapability ? ` (SM ${hardware.computeCapability})` : '';
     return `${hardware.gpuName || 'NVIDIA GPU'}${vram}${cap}`;
@@ -360,14 +372,14 @@ export function formatLocalH3HardwareBadge(
     const fallback = hardware.gpuVendor === 'amd' ? 'AMD Radeon GPU' : 'Intel GPU';
     const vram =
       hardware.vramGb !== undefined
-        ? ` · ${hardware.vramGb} GB ${isZh ? '显存' : 'VRAM'}`
+        ? ` · ${hardware.vramGb} GB ${words.vram}`
         : '';
     return `${hardware.gpuName || fallback}${vram} · Vulkan`;
   }
   if (hardware.appleSilicon) {
-    return `${hardware.gpuName || 'Apple Silicon'} · ${hardware.totalRamGb} GB ${isZh ? '统一内存' : 'Unified RAM'}`;
+    return `${hardware.gpuName || 'Apple Silicon'} · ${hardware.totalRamGb} GB ${words.unified}`;
   }
-  return `${hardware.cpuModel || hardware.arch} · ${hardware.totalRamGb} GB ${isZh ? '内存' : 'RAM'}`;
+  return `${hardware.cpuModel || hardware.arch} · ${hardware.totalRamGb} GB ${words.ram}`;
 }
 
 export function formatLocalH3Summary(
@@ -377,6 +389,9 @@ export function formatLocalH3Summary(
   const isZh = locale === 'zh-CN';
   const hw = report.hardware;
   const code = resolveLocalH3RecommendationCode(report);
+  if (locale === 'zh-TW' || locale === 'fr-FR' || locale === 'ru-RU') {
+    return formatExtraSummary(report, locale, code);
+  }
 
   const nvidiaName = formatNvidiaName(hw.gpuName);
   const nvidiaVram = hw.vramGb ?? '?';
@@ -593,6 +608,7 @@ const LOCAL_H3_ENGINE_MODE_COPY = withLocaleFallback<LocalH3EngineModeCopy>({
     lowVramReadyBadge: '저사양 Vulkan · 원클릭 다운로드',
     oneClickDownloadCta: '다운로드 및 활성화',
   },
+  ...LOCAL_H3_ENGINE_MODE_COPY_EXTRA,
 });
 
 export function getLocalH3EngineModeCopy(locale?: string): LocalH3EngineModeCopy {
@@ -606,6 +622,9 @@ export function formatLocalH3NcnnGuidance(
   locale: LocalH3Locale,
   opts: { isLowDisk: boolean; installed: boolean },
 ): string {
+  if (locale === 'zh-TW' || locale === 'fr-FR' || locale === 'ru-RU') {
+    return formatLocalH3NcnnGuidanceExtra(locale, opts);
+  }
   const isZh = locale === 'zh-CN';
   if (opts.isLowDisk) {
     return isZh
@@ -718,6 +737,7 @@ const LOCAL_H3_EXTERNAL_SERVER_COPY = withLocaleFallback<LocalH3ExternalServerCo
     presetSglang: 'SGLang :30000',
     presetComfy: 'ComfyUI :8188',
   },
+  ...LOCAL_H3_EXTERNAL_SERVER_COPY_EXTRA,
 });
 
 export function getLocalH3ExternalServerCopy(locale?: string): LocalH3ExternalServerCopy {

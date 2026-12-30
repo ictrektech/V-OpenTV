@@ -34,4 +34,4 @@ export const scultaSetup = withLocaleFallback({
     version: '모델링 도구 버전이 호환되지 않습니다. 데스크톱 앱을 다시 설치한 후 다시 시도하세요.',
     runtime: '모델링 도구를 시작할 수 없습니다. 보안 소프트웨어를 확인하고 데스크톱 앱을 복구한 후 다시 시도하세요.',
   }
-});
+}, 'sculta-setup.copy');

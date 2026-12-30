@@ -43,5 +43,38 @@
     "neonDetail": "강렬한 네온 야경으로 표현한 당나라 사이버펑크",
     "ink": "수묵화",
     "inkDetail": "청록 산수화와 유려한 카메라 움직임"
+  },
+  "zh-TW": {
+    "title": "確認短片創作方向",
+    "subtitle": "可按步驟微調，或直接按推薦方案開始",
+    "start": "按推薦預設開始",
+    "confirm": "確認並開始",
+    "style": "畫面風格偏好",
+    "neon": "賽博古風霓虹",
+    "neonDetail": "高對比霓虹夜景，適合大唐龐克質感",
+    "ink": "水墨國風寫意",
+    "inkDetail": "青綠山水筆觸與飄逸鏡頭"
+  },
+  "fr-FR": {
+    "title": "Confirmer la direction du court-métrage",
+    "subtitle": "Ajustez chaque étape ou démarrez avec les réglages recommandés",
+    "start": "Utiliser les recommandations",
+    "confirm": "Confirmer et démarrer",
+    "style": "Style visuel",
+    "neon": "Fantaisie néon d’époque",
+    "neonDetail": "Nuits néon à fort contraste pour un look cyberpunk dynastie Tang",
+    "ink": "Lavis d’encre",
+    "inkDetail": "Paysages bleu-vert et mouvements de caméra fluides"
+  },
+  "ru-RU": {
+    "title": "Подтвердите направление короткометражки",
+    "subtitle": "Настройте каждый шаг или начните с рекомендуемых параметров",
+    "start": "Использовать рекомендации",
+    "confirm": "Подтвердить и начать",
+    "style": "Визуальный стиль",
+    "neon": "Неоновая историческая фантазия",
+    "neonDetail": "Контрастные неоновые ночи в стиле киберпанк эпохи Тан",
+    "ink": "Живопись тушью",
+    "inkDetail": "Сине-зелёные пейзажи и плавные движения камеры"
   }
 }

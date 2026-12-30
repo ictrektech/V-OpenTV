@@ -19,6 +19,21 @@ const updateStatusText = {
     disk: '저장 공간과 폴더 권한을 확인하세요.', signature: '서명 확인에 실패했습니다. 업데이트를 다시 확인하세요.',
     checksum: '업데이트 파일이 손상되었습니다. 다시 다운로드하세요.', other: '업데이트에 실패했습니다. 다시 시도하거나 진단 정보를 내보내세요.',
   },
+  'zh-TW': {
+    download: '正在下載更新', network: '無法連線更新服務。請檢查網路或代理設定後重試。',
+    disk: '無法寫入更新。請檢查磁碟空間和資料夾權限。', signature: '更新簽章驗證失敗，請重新檢查更新。',
+    checksum: '更新檔案不完整，請重新下載。', other: '更新失敗，請重試或匯出診斷包。',
+  },
+  'fr-FR': {
+    download: 'Téléchargement de la mise à jour', network: 'Vérifiez vos paramètres réseau ou proxy et réessayez.',
+    disk: 'Vérifiez l’espace disponible et les permissions des dossiers.', signature: 'Échec de la vérification de signature. Vérifiez à nouveau les mises à jour.',
+    checksum: 'Le fichier de mise à jour est endommagé. Téléchargez-le à nouveau.', other: 'Échec de la mise à jour. Réessayez ou exportez les diagnostics.',
+  },
+  'ru-RU': {
+    download: 'Загрузка обновления', network: 'Проверьте настройки сети или прокси и повторите попытку.',
+    disk: 'Проверьте свободное место и права на папки.', signature: 'Проверка подписи не удалась. Проверьте обновления снова.',
+    checksum: 'Файл обновления повреждён. Загрузите его снова.', other: 'Не удалось обновить. Повторите попытку или экспортируйте диагностику.',
+  },
 };
 
 export function updateStatusFor(locale: string) {

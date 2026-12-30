@@ -1,4 +1,5 @@
 import { isLegacyMacHelper } from '../shared/mac-helpers.ts';
+import '../server/i18n-extra.ts';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';

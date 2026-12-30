@@ -4,7 +4,7 @@ export { upstreamTextParts, connectedImageAssets, referenceRoleConflict } from '
 import { referenceImageIssue, referenceIssue, referenceLinkIssue, referenceProtocol, unsupportedReferenceOptions, validReferenceLinks } from './video-references.ts';
 import singleImage from './single-reference-image.json' with { type: 'json' };
 import referenceLinkCopy from './reference-link-copy.json' with { type: 'json' };
-import videoErrorCopy from './video-error-copy.json' with { type: 'json' };
+import videoErrorCopy from './video-error-copy.json' with { type: 'json' }; import { validationExtraMessage, workflowValidationPrefix } from './node-validation-extra.ts';
 import { compatibleVideoModel, isCompatibleVideoEdit, matchMedia, missingCompatibleVideo } from './media-model.ts';
 import { explicitFrameIssue, resolveFirstLastFrameEntries } from './video-frames.ts';
 export { explicitFrameIssue, resolveFirstLastFrameEntries } from './video-frames.ts';
@@ -393,6 +393,8 @@ export function formatMediaInputDiagnostics(
 
 const hasReferenceCopy = (code: string): code is keyof typeof referenceLinkCopy => Object.hasOwn(referenceLinkCopy, code);
 export function validationMessage(code: NodeValidationReasonCode, locale: NodeValidationLocale): string {
+  const extra = validationExtraMessage(locale, code);
+  if (extra) return extra;
   if (code === 'video_ref_single_image') return (singleImage as Record<string, string>)[locale] ?? singleImage['en-US'];
   if (hasReferenceCopy(code)) return (referenceLinkCopy[code] as Record<string, string>)[locale] ?? referenceLinkCopy[code]['en-US'];
   const entry = VALIDATION_MESSAGES[code];
@@ -1431,10 +1433,7 @@ export function formatWorkflowValidationIssue(
   const label = node.data.label?.trim() || node.id;
   return {
     ...issue,
-    message:
-      locale !== 'zh-CN'
-        ? `Node "${label}": ${issue.message}`
-        : `节点「${label}」：${issue.message}`,
+    message: workflowValidationPrefix(locale, label) + issue.message,
   };
 }
 

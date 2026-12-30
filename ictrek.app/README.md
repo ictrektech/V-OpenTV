@@ -108,4 +108,4 @@ PACKAGE_VERSION=0.1.0 ./ictrek.app/scripts/package.sh
 
 ## 中央发布器上架 VOS App Store
 
-采用 VAI 官方模板：工作流打包 pull 安装包、创建公开 tag/Release `v<版本>` 后，`appstore` 任务通过 `request-vos` 在 Release 上附加 `vos-publish.json`（含包 sha256 摘要）作为发布请求；中央发布器 `ictrektech/vos-publisher` 定时扫描（每小时第 9、39 分钟）并用 Console PAT 上传安装包、回下载校验（`channel=stable`）。不使用 SSH 隧道，也不使用 `APP_STORE` / `APPSTORE_IP` / `APPSTORE_TOKEN`。
+采用 VAI 官方模板：工作流打包 pull 安装包、创建公开 tag/Release `v<版本>` 后，`appstore` 任务通过 `request-vos` 在 Release 上附加 `vos-publish.json`（含包 sha256 摘要）作为发布请求；中央发布器 `ictrektech/vos-publisher` 定时扫描（每小时第 9、39 分钟）并用 Console PAT 上传安装包、回下载校验（`channel=stable`）。不使用 SSH 隧道，也不使用 `APP_STORE` / `APPSTORE_IP` / `APPSTORE_TOKEN`。发布成功但商店不显示新版本时的排查与手动发布方法见 [VOS 商店版本不更新的排查与手动发布](../docs/vos-publisher-release.md)。

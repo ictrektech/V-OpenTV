@@ -1,0 +1,58 @@
+{
+  "content-policy.inputImageNotice": "Cette image n’a pas passé le contrôle de contenu. Elle peut contenir le visage d’une personne réelle. Essayez une autre image.",
+  "content-policy.outputPolicyNotice": "Le contenu généré n’a pas passé les contrôles de sécurité. Modifiez votre prompt et réessayez.",
+  "connection.labels": {
+    "offline": "Hors ligne. Les fonctions cloud sont indisponibles.",
+    "slow": "Connexion lente. Les envois et la génération peuvent prendre plus de temps.",
+    "service": "Service local hors ligne. Appuyez sur {shortcut} pour réessayer.",
+    "close": "Fermer"
+  },
+  "local-video-job.messages": {
+    "failed": "Échec de la génération vidéo. Vérifiez les journaux du serveur.",
+    "cancelled": "La tâche vidéo a été annulée.",
+    "expired": "La tâche vidéo a expiré. Lancez une nouvelle tâche."
+  },
+  "workflow-failure-hints.toastHints": {
+    "timeout": "Délai de génération dépassé",
+    "upstream": "Ignoré car un nœud amont ne s’est pas terminé. Relancez d’abord le nœud amont en échec."
+  },
+  "byok-hints.copy": {
+    "balance": "Solde insuffisant chez le fournisseur. Vérifiez le solde ou passez à un autre modèle configuré.",
+    "missing": "ID de modèle introuvable. Synchronisez les modèles et copiez l’ID exact depuis la liste du fournisseur.",
+    "denied": "Cette clé n’a pas les autorisations nécessaires. Accordez l’accès dans la console du fournisseur ou utilisez une clé autorisée."
+  },
+  "sculta-setup.copy": {
+    "storage": "Impossible d’écrire dans le projet. Vérifiez les permissions du dossier et l’espace disque, puis réessayez.",
+    "ready": "Modélisation hors ligne prête",
+    "files": "Certains fichiers de modélisation sont manquants ou endommagés. Réparez l’installation de l’app de bureau et réessayez.",
+    "blocked": "Vérifiez les permissions de fichiers et les logiciels de sécurité qui bloquent les outils de modélisation, puis réessayez.",
+    "version": "La version de l’outil de modélisation est incompatible. Réinstallez l’app de bureau et réessayez.",
+    "runtime": "L’outil de modélisation n’a pas pu démarrer. Vérifiez les logiciels de sécurité et réparez l’installation de l’app de bureau, puis réessayez."
+  },
+  "comfy-errors.history": "ComfyUI local a refusé l’accès à l’état de la tâche. La tâche est peut-être déjà en file d’attente. Vérifiez d’abord la file d’attente de ComfyUI.",
+  "comfy-errors.upload": "Échec de l’envoi de la ressource de référence. Vérifiez le réseau ou le format du fichier et réessayez.",
+  "local-image-errors.backend_response": "Échec de la génération locale. Vérifiez les journaux du moteur.",
+  "local-image-errors.engine_not_ready": "Le H3 local n’est pas prêt. Démarrez-le dans Paramètres.",
+  "local-image-errors.endpoint_unsupported": "Ce point de terminaison ne prend pas en charge les images. Passez à un moteur compatible.",
+  "local-image-errors.invalid_request": "Le H3 local a refusé la requête. Vérifiez la taille et le modèle.",
+  "local-image-errors.connection_failed": "Impossible de joindre le H3 local. Vérifiez l’adresse et le port.",
+  "local-video-errors.node": "Nœud manquant. Installez-le dans ComfyUI et redémarrez le moteur.",
+  "local-video-errors.model": "Modèle indisponible. Installez et chargez ce modèle dans le moteur local.",
+  "local-video-errors.endpoint": "Point de terminaison vidéo indisponible. Vérifiez le moteur et l’adresse du serveur dans Paramètres.",
+  "local-video-errors.invalid_request": "Le H3 local a refusé la requête vidéo. Vérifiez le modèle, les dimensions et les entrées.",
+  "local-video-errors.engine_not_ready": "Le H3 local est occupé ou en cours de chargement. Attendez qu’il soit prêt et réessayez.",
+  "local-video-errors.connection_failed": "Impossible de joindre le H3 local. Vérifiez l’adresse et le port.",
+  "local-video-errors.response": "Le H3 local a renvoyé une erreur. Vérifiez les journaux du moteur.",
+  "single-reference-image": "Ce canal vidéo n’accepte qu’une seule image de référence. Supprimez les images en trop ou changez de canal.",
+  "imagineart-copy.publicMedia": "ImagineArt exige des URL https:// publiques pour les médias d’entrée. Supprimez les fichiers locaux et les médias générés sur le canevas, ou choisissez un autre fournisseur.",
+  "video-error-copy.firstLastModeRequired": "Sélectionnez le mode première/dernière image et fournissez les deux images pour ce modèle.",
+  "video-error-copy.videoDownloadFailed": "La vidéo a été générée, mais le téléchargement a échoué. Récupérez-la ou réessayez.",
+  "video-error-copy.videoDownloadAdaptRecovery": "La vidéo a été générée mais le téléchargement a échoué. Ouvrez la file des tâches pour récupérer la vidéo d’origine.",
+  "video-error-copy.videoDownloadAuthExpired": "Session OpenDesign expirée (canevas et prompt conservés)",
+  "video-error-copy.video_ref_unsupported": "Ce modèle ne prend pas en charge cette combinaison de références. Changez de modèle ou supprimez les médias non pris en charge.",
+  "video-error-copy.video_ref_invalid": "Vérifiez les types, tailles et durées des références. Vidéo et audio : 15 secondes maximum chacun. Chaque fichier Runway local doit tenir dans 5 Mo après encodage.",
+  "video-error-copy.video_ref_role": "Revenez au mode Référence ou supprimez les références incompatibles avec ce mode.",
+  "video-error-copy.upscale.video_upscale_url": "Saisissez une URL HTTPS publique de vidéo dans les paramètres d’upscale et supprimez les autres médias.",
+  "video-error-copy.upscale.video_upscale_single": "Gardez une seule vidéo source et supprimez les autres vidéos, images et audios.",
+  "video-error-copy.upscale.video_upscale_unsupported": "Ce canal ne prend pas en charge l’upscale vidéo. Choisissez un modèle d’upscale vidéo."
+}

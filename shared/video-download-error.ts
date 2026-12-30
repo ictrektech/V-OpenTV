@@ -1,4 +1,5 @@
 import videoErrorCopy from './video-error-copy.json' with { type: 'json' };
+import { withLocaleFallback } from './i18n-fallback.ts';
 
 export { isOpenDesignVideoDownloadError } from './video-download-phase.ts';
 
@@ -10,20 +11,22 @@ export function isOpenDesignVideoDownloadAuthExpiredMessage(value: string): bool
 
 const localeForBoolean = { false: 'en-US', true: 'zh-CN' } as const;
 
+type LocaleMap = Record<string, string> & { 'en-US': string };
+
 export function videoDownloadFailureMessage(locale: string | boolean): string {
   const key = typeof locale === 'boolean' ? localeForBoolean[String(locale) as 'false' | 'true'] : locale;
-  const messages = videoErrorCopy.videoDownloadFailed as Record<string, string>;
+  const messages = withLocaleFallback(videoErrorCopy.videoDownloadFailed as LocaleMap, 'video-error-copy.videoDownloadFailed');
   return messages[key] ?? messages['en-US'];
 }
 
 export function videoDownloadAdaptRecoveryMessage(locale: string | boolean): string {
   const key = typeof locale === 'boolean' ? localeForBoolean[String(locale) as 'false' | 'true'] : locale;
-  const messages = videoErrorCopy.videoDownloadAdaptRecovery as Record<string, string>;
+  const messages = withLocaleFallback(videoErrorCopy.videoDownloadAdaptRecovery as LocaleMap, 'video-error-copy.videoDownloadAdaptRecovery');
   return messages[key] ?? messages['en-US'];
 }
 
 export function videoDownloadAuthExpiredMessage(locale: string | boolean): string {
   const key = typeof locale === 'boolean' ? localeForBoolean[String(locale) as 'false' | 'true'] : locale;
-  const messages = videoErrorCopy.videoDownloadAuthExpired as Record<string, string>;
+  const messages = withLocaleFallback(videoErrorCopy.videoDownloadAuthExpired as LocaleMap, 'video-error-copy.videoDownloadAuthExpired');
   return messages[key] ?? messages['en-US'];
 }

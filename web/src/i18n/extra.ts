@@ -11,12 +11,15 @@ export async function loadLocaleDictionary(locale: string): Promise<void> {
   let dict: unknown;
   if (locale === 'zh-TW') {
     const { zhTw } = await import('./zh-tw.ts');
+    await import('./fallback-zh-tw.ts');
     dict = { ...zhTw, creationFailure: creationFailure['zh-TW'], projectList: projectListCopy['zh-TW'] } as unknown;
   } else if (locale === 'fr-FR') {
     const { fr } = await import('./fr.ts');
+    await import('./fallback-fr.ts');
     dict = { ...fr, creationFailure: creationFailure['fr-FR'], projectList: projectListCopy['fr-FR'] } as unknown;
   } else if (locale === 'ru-RU') {
     const { ru } = await import('./ru.ts');
+    await import('./fallback-ru.ts');
     dict = { ...ru, creationFailure: creationFailure['ru-RU'], projectList: projectListCopy['ru-RU'] } as unknown;
   } else {
     return;
