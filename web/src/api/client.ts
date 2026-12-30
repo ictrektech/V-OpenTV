@@ -143,7 +143,7 @@ export interface McpClientConfig {
   format: 'json' | 'toml' | 'yaml';
   configText: string;
   stdioConfigText?: string;
-  httpConfigText?: string;
+  httpConfigText?: string; internalHttpConfigText?: string;
   pathHint?: string;
   setupCommand?: string;
   stdioSetupCommand?: string;
@@ -219,7 +219,7 @@ export interface NasBrowseResultInfo {
 }
 
 export interface McpConfigResponse {
-  vosMode?: boolean;
+  vosMode?: boolean; internalEndpoint?: string; tokenExpiresAt?: string; connections?: Array<{ id: string; clientApp: string; clientName?: string; clientVersion?: string; username?: string; via: 'mcp-token' | 'vos-token' | 'local'; firstSeenAt: number; lastSeenAt: number; requests: number; toolCalls: number; lastTool?: string; active: boolean }>;
   vosAgents?: ViviAgentInfo[];
   endpoint: string;
   stdioCommand: string;
@@ -1258,9 +1258,9 @@ export const api = {
     }, reportJob, undefined, onAccepted);
   },
 
-  async getMcpConfig(): Promise<McpConfigResponse> {
-    return request<McpConfigResponse>('/mcp/config');
-  },
+  async getMcpConfig(): Promise<McpConfigResponse> { return request<McpConfigResponse>('/mcp/config'); },
+  async rotateMcpToken(): Promise<{ ok: boolean }> { return request<{ ok: boolean }>('/mcp/token/rotate', { method: 'POST', body: '{}' }); },
+  async disconnectMcpConnection(id: string): Promise<{ ok: boolean }> { return request<{ ok: boolean }>(`/mcp/connections/${encodeURIComponent(id)}/disconnect`, { method: 'POST', body: '{}' }); },
 
   async getNasLocations(): Promise<NasOverviewInfo> {
     return request<NasOverviewInfo>('/nas/locations');

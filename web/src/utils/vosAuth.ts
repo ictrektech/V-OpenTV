@@ -220,6 +220,10 @@ export function getCachedVOSAccessToken(): string | null {
   return legacyAccessToken();
 }
 
+export function getVOSRefreshToken(): string | null {
+  return tokenSet?.refresh_token ?? null;
+}
+
 export async function getVOSAccessToken(): Promise<string | null> {
   if (tokenSet && expiresAt - EXPIRY_MARGIN_MS > Date.now()) return tokenSet.access_token;
   const api = await waitForBridge();

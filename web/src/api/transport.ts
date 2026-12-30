@@ -6,7 +6,7 @@ import { hostedApiPrefix, standaloneApiPrefix } from '../../../shared/api-prefix
 import { localStartupRead, waitForProxyOrAbort } from '../../../shared/desktop-startup.ts';
 import { abortJobRequests } from './job-poll.ts';
 import { appBasePath, withBasePath } from '../utils/basePath.ts';
-import { clearVOSAuthCache, getVOSAccessToken, withVosToken } from '../utils/vosAuth.ts';
+import { clearVOSAuthCache, getVOSAccessToken, getVOSRefreshToken, withVosToken } from '../utils/vosAuth.ts';
 
 interface ApiMount {
   manifest: { name: string };
@@ -143,6 +143,8 @@ export async function apiFetch(path: string, init?: RequestInit): Promise<Respon
     const send = (accessToken: string | null) => {
       const headers = new Headers(init?.headers);
       if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`);
+      const refreshToken = getVOSRefreshToken();
+      if (refreshToken) headers.set('X-VOS-Refresh-Token', refreshToken);
       return standaloneFetch(url, { ...init, headers });
     };
     let response = await send(token);

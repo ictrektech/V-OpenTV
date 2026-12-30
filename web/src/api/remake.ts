@@ -17,7 +17,7 @@ import {
 } from '../../../shared/adapt-draft-meta.ts';
 import { ApiError, apiRequest } from './client';
 import { apiFetch, apiUrl } from './transport';
-import { getVOSAccessToken } from '../utils/vosAuth.ts';
+import { getVOSAccessToken, getVOSRefreshToken } from '../utils/vosAuth.ts';
 import { detectClientSurface, getTrackingRequestHeaders, shouldSuppressServerTracking } from '../tracking/tracert';
 
 export interface AnalyzeReferenceOptions {
@@ -180,6 +180,8 @@ async function uploadForm<T>(url: string, form: FormData, onProgress?: (fraction
     const xhr = new XMLHttpRequest();
     xhr.open('POST', target);
     if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    const refreshToken = getVOSRefreshToken();
+    if (refreshToken) xhr.setRequestHeader('X-VOS-Refresh-Token', refreshToken);
     for (const [key, value] of Object.entries(remakeTrackingHeaders())) {
       xhr.setRequestHeader(key, value);
     }

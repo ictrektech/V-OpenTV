@@ -1,6 +1,6 @@
 import { LibrarySettings } from './LibrarySettings';
 import { LoginButton } from '../common/LoginButton';
-import { mcpConfigPreview } from '../../utils/mcpConfigPreview';
+import { SettingsMcpSection } from './SettingsMcpSection';
 import { BRAND } from '@shared/brand';
 import { TelemetrySettings } from './TelemetrySettings';
 import { UpdateStatusLine } from '../updates/UpdateStatusLine';
@@ -16,7 +16,6 @@ import { useEffect, useMemo, useState } from 'react';
 import RiArrowRightUpLine from 'open-design-ui/icons/arrow-right-up-line';
 import RiCheckLine from 'open-design-ui/icons/check-line';
 import RiDownload2Line from 'open-design-ui/icons/download-2-line';
-import RiFileCopyLine from 'open-design-ui/icons/file-copy-line';
 import RiFileVideoLine from 'open-design-ui/icons/file-video-line';
 import RiLoginBoxLine from 'open-design-ui/icons/login-box-line';
 import RiLogoutBoxRLine from 'open-design-ui/icons/logout-box-r-line';
@@ -46,7 +45,7 @@ import {
 } from '../../utils/accountBilling';
 import { AttributedOutboundLink } from '../common/AttributedOutboundLink';
 import { AgentModelPicker } from '../agent/AgentModelPicker';
-import { McpClientAvatar, ModelAvatar, ProviderAvatar } from '../common/BrandIcons';
+import { ModelAvatar, ProviderAvatar } from '../common/BrandIcons';
 import { HostedBillingSummary } from '../common/HostedBillingSummary';
 import { LanguageSelect } from '../common/LanguageSelect';
 import { SelectDropdown } from '../common/SelectDropdown';
@@ -91,7 +90,6 @@ export function SettingsCenter() {
   const accountLocked = accountStatus?.credentialError === 'KEYCHAIN_UNAVAILABLE';
   const keychainLocked = accountLocked || providers.some(p => p.credentialError === 'KEYCHAIN_UNAVAILABLE');
   const refreshProviders = useAppStore(s => s.refreshProviders);
-  const mcpConfig = useAppStore((s) => s.mcpConfig);
   const userSettings = useAppStore((s) => s.userSettings);
 
   const defaultAspectRatio = useAppStore((s) => s.defaultAspectRatio);
@@ -153,19 +151,6 @@ export function SettingsCenter() {
   };
 
   const schedule = useScopedTimeout();
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [activeMcpClient, setActiveMcpClient] = useState<string>('claude');
-  const copyText = async (text: string, id: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      pushToast(t.plugins.copyFailed, 'error');
-      return;
-    }
-    setCopiedId(id);
-    pushToast(isZh ? '已复制到剪贴板' : 'Copied to clipboard', 'success');
-    schedule(() => setCopiedId((prev) => (prev === id ? null : prev)), 1800);
-  };
 
   const downloadDiagnostics = async () => {
     if (exportingDiagnostics) return;
@@ -895,136 +880,7 @@ export function SettingsCenter() {
       );
     }
 
-    if (section === 'mcp') {
-      const clients = mcpConfig?.clients ?? [];
-      const selectedClient = clients.find((c) => c.id === activeMcpClient) ?? clients[0];
-      const mcpToolCount = mcpConfig?.tools?.length;
-
-      return (
-        <div className="otv-sc-page">
-          <div className="otv-sc-page-inner">
-            <div className="otv-sc-page-header">
-              <h1 className="otv-sc-page-title">
-                {isZh ? 'MCP · 连接 Agent' : 'MCP · Connect Agent'}
-              </h1>
-              <p className="otv-sc-page-desc">
-                {isZh
-                  ? `将 ${BRAND.displayName} 的 ${mcpToolCount == null ? '' : `${mcpToolCount} 个 `}Headless 项目、画布、资源与导出工具暴露给外部 Codex、Claude Code、Antigravity、Cursor、WorkBuddy 或 DeepSeek。`
-                  : `Connect Codex, Claude Code, Antigravity, Cursor, WorkBuddy, or DeepSeek to ${BRAND.displayName}’s ${mcpToolCount == null ? '' : `${mcpToolCount} `}Headless MCP tools.`}
-              </p>
-            </div>
-
-            <div className="otv-sc-card">
-              <div className="otv-sc-row">
-                <div className="otv-sc-row-info">
-                  <div className="otv-sc-row-label">Streamable HTTP Endpoint</div>
-                  <div className="otv-sc-row-desc" style={{ fontFamily: 'var(--otv-font-mono)' }}>
-                    {mcpConfig?.endpoint}
-                  </div>
-                  <div className="otv-sc-row-desc">{t.plugins.privateConfig} {t.plugins.httpSession}</div>
-                </div>
-                <Button type="button" variant="secondary" size="sm"
-                  icon={copiedId === 'endpoint' ? <RiCheckLine size={13} aria-hidden="true" /> : <RiFileCopyLine size={13} aria-hidden="true" />}
-                  disabled={!selectedClient?.httpConfigText}
-                  onClick={() => selectedClient?.httpConfigText && void copyText(selectedClient.httpConfigText, 'endpoint')}
-                >
-                  <span>{t.plugins.copyConfig} · {selectedClient?.name}</span>
-                </Button>
-              </div>
-              <div className="otv-sc-row">
-                <div className="otv-sc-row-info">
-                  <div className="otv-sc-row-label">Stdio Command</div>
-                  <div className="otv-sc-row-desc" style={{ fontFamily: 'var(--otv-font-mono)' }}>
-                    {mcpConfig?.stdioCommand ?? 'npm run mcp'}
-                  </div>
-                </div>
-                <Button type="button" variant="secondary" size="sm"
-                  icon={copiedId === 'stdio' ? <RiCheckLine size={13} aria-hidden="true" /> : <RiFileCopyLine size={13} aria-hidden="true" />}
-                  onClick={() => copyText(mcpConfig?.stdioCommand ?? 'npm run mcp', 'stdio')}
-                >
-                  <span>{isZh ? '复制' : 'Copy'}</span>
-                </Button>
-              </div>
-            </div>
-
-            {clients.length > 0 && (
-              <div className="otv-sc-card">
-                <div className="otv-sc-card-head">
-                  <div className="otv-sc-detail-ident">
-                    <McpClientAvatar clientId={selectedClient?.id} hostId={selectedClient?.hostId} size="md" />
-                    <div>
-                      <h2 className="otv-sc-card-title">{isZh ? '客户端配置片段' : 'Client configuration'}</h2>
-                      <p className="otv-sc-card-sub">
-                        {selectedClient?.pathHint || (isZh ? '粘贴到对应 Agent 的 MCP 配置文件中' : 'Paste into your Agent MCP config file.')}
-                      </p>
-                    </div>
-                  </div>
-                  {selectedClient && (
-                    <Button type="button" variant="secondary" size="sm"
-                      icon={copiedId === selectedClient.id ? <RiCheckLine size={13} aria-hidden="true" /> : <RiFileCopyLine size={13} aria-hidden="true" />}
-                      onClick={() => copyText(selectedClient.configText, selectedClient.id)}
-                    >
-                      <span>{isZh ? '复制配置' : 'Copy snippet'}</span>
-                    </Button>
-                  )}
-                </div>
-                <div className="otv-sc-card-pad">
-                  <Tabs
-                    variant="pill"
-                    size="sm"
-                    value={selectedClient?.id ?? ''}
-                    onValueChange={(value) => setActiveMcpClient(String(value))}
-                    className="otv-od-tabs-wrap"
-                    style={{ alignSelf: 'flex-start' }}
-                  >
-                    <TabsList aria-label={isZh ? 'MCP 客户端' : 'MCP clients'}>
-                      {clients.map((c) => (
-                        <TabsTrigger key={c.id} value={c.id}>
-                          <McpClientAvatar clientId={c.id} hostId={c.hostId} size="xs" />
-                          <span>{c.name}</span>
-                        </TabsTrigger>
-                      ))}
-                    </TabsList>
-                  </Tabs>
-                  {selectedClient && <pre className="otv-sc-code">{mcpConfigPreview(selectedClient.configText)}</pre>}
-                </div>
-              </div>
-            )}
-
-            {mcpConfig?.tools && mcpConfig.tools.length > 0 && (
-              <div className="otv-sc-card">
-                <details>
-                  <summary
-                    className="otv-sc-row"
-                    style={{ cursor: 'pointer', listStyle: 'none' }}
-                  >
-                    <div className="otv-sc-row-info">
-                      <div className="otv-sc-row-label">
-                        {isZh ? `可用 MCP 工具（${mcpConfig.tools.length}）` : `Available MCP tools (${mcpConfig.tools.length})`}
-                      </div>
-                      <div className="otv-sc-row-desc">
-                        {isZh ? '展开查看画布读写、节点连线、多模态生成与 FFmpeg 合成工具清单' : 'Expand to inspect all canvas, workflow, multimodal, and FFmpeg tools.'}
-                      </div>
-                    </div>
-                    <Badge count={mcpConfig.tools.length} variant="neutral" size="sm" />
-                  </summary>
-                  <div
-                    className="otv-sc-card-pad"
-                    style={{ borderTop: '1px solid var(--otv-border-subtle)', flexDirection: 'row', flexWrap: 'wrap', gap: 'var(--od-space-6)' }}
-                  >
-                    {mcpConfig.tools.map((t) => (
-                      <span key={t.name} className="otv-sc-pill" style={{ fontFamily: 'var(--otv-font-mono)' }}>
-                        {t.name}
-                      </span>
-                    ))}
-                  </div>
-                </details>
-              </div>
-            )}
-          </div>
-        </div>
-      );
-    }
+    if (section === 'mcp') return <SettingsMcpSection />;
 
     if (section === 'general') {
       return (
