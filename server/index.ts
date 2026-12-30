@@ -40,7 +40,7 @@ import { registerExamplePreviews, registerProductCovers } from './example-previe
 import { createLink } from './agent-models/link.ts';
 import { agentRoutes } from './agent-models/routes.ts';
 import { createAgentService } from './agent-models/service.ts';
-import { mcpArgs, REPO_ROOT } from './paths.ts'; import { bindHostOverride, vosInternalMcpOrigin, vosModeEnabled, vosUserinfoUrl } from './vos-env.ts'; import { buildVosMcpClientEntries, OpenTvMcpTokenStore } from './mcp/mcp-tokens.ts'; import { McpConnectionRegistry, registerMcpAccessRoutes } from './mcp/connections.ts'; import { setupVosAuth } from './vos-server.ts';
+import { mcpArgs, REPO_ROOT } from './paths.ts'; import { bindHostOverride, vosInternalGatewayMcpEndpoint, vosInternalGatewayOrigin, vosLanGatewayMcpEndpoint, vosModeEnabled, vosUserinfoUrl } from './vos-env.ts'; import { buildVosMcpClientEntries, OpenTvMcpTokenStore } from './mcp/mcp-tokens.ts'; import { McpConnectionRegistry, registerMcpAccessRoutes } from './mcp/connections.ts'; import { setupVosAuth } from './vos-server.ts';
 import { currentVosToken, VosCredentialStore } from './vos-auth.ts';
 import { detectViviAgents } from './vos-agents.ts';
 import { publicBasePath } from './public-base.ts';
@@ -3291,11 +3291,11 @@ export async function createServer(
     if (vosMode) {
       const identity = vosAuth?.identityFor(c.req.raw);
       const issued = identity?.token ? await mcpTokens.getOrIssue(identity) : undefined;
-      const endpoint = vosMcpEndpoint(c.req.raw), internalEndpoint = `${vosInternalMcpOrigin()}/mcp`;
+      const endpoint = vosMcpEndpoint(c.req.raw), basePath = publicBasePath(), internalEndpoint = vosInternalGatewayMcpEndpoint(basePath), lanEndpoint = vosLanGatewayMcpEndpoint(endpoint, basePath);
       const agents = await detectViviAgents(currentVosToken());
       c.header('Cache-Control', 'no-store');
       return c.json({
-        ...baseConfig, endpoint, internalEndpoint, clients: buildVosMcpClientEntries(agents, endpoint, internalEndpoint, issued?.token ?? ''), vosMode: true, vosAgents: agents, connections: mcpConnections.list(identity?.key),
+        ...baseConfig, endpoint, internalEndpoint, ...(lanEndpoint ? { lanEndpoint } : {}), clients: buildVosMcpClientEntries(endpoint, internalEndpoint, issued?.token ?? ''), vosMode: true, vosAgents: agents, connections: mcpConnections.list(identity?.key),
         ...(issued ? { tokenExpiresAt: new Date(issued.expiresAt).toISOString() } : {}),
         availableSkills: resources.map(resource => resource.name), translocated: false, failedHosts: [], newHosts: [],
       });
@@ -3507,7 +3507,7 @@ export async function createServer(
     const { adaptService } = await remake(); const mcpAuth = turnMcpAuthorization(c.req.raw, k => agentRuntime.getMcpTurn(k));
     const bearer = /^Bearer\s+(.+)$/i.exec(c.req.header('authorization') ?? '')?.[1]?.trim() ?? '';
     const tokenExpiresAt = bearer.startsWith('otv_mcp_') ? await mcpTokens.expiresAtFor(bearer) : undefined;
-    const tokenRotateUrl = tokenExpiresAt ? `${vosMcpEndpoint(c.req.raw).replace(/\/mcp$/, '')}/api/mcp/token/rotate` : undefined;
+    const tokenRotateUrl = tokenExpiresAt ? `${vosInternalGatewayOrigin()}${publicBasePath()}/api/mcp/token/rotate` : undefined;
     return mcpConnections.observe(c.req.raw, vosAuth?.identityFor(c.req.raw), () => handleMcpHttp(c.req.raw, {
       onFailure: failure('mcp'), peer: peerSocket(c),
       studioOrigin: currentBaseUrl, turnTokenAuthenticated: mcpAuth.turnTokenAuthenticated,

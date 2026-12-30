@@ -219,7 +219,7 @@ export interface NasBrowseResultInfo {
 }
 
 export interface McpConfigResponse {
-  vosMode?: boolean; internalEndpoint?: string; tokenExpiresAt?: string; connections?: Array<{ id: string; clientApp: string; clientName?: string; clientVersion?: string; username?: string; via: 'mcp-token' | 'vos-token' | 'local'; firstSeenAt: number; lastSeenAt: number; requests: number; toolCalls: number; lastTool?: string; active: boolean }>;
+  vosMode?: boolean; internalEndpoint?: string; lanEndpoint?: string; tokenExpiresAt?: string; connections?: Array<{ id: string; clientApp: string; clientName?: string; clientVersion?: string; username?: string; via: 'mcp-token' | 'vos-token' | 'local'; firstSeenAt: number; lastSeenAt: number; requests: number; toolCalls: number; lastTool?: string; active: boolean }>;
   vosAgents?: ViviAgentInfo[];
   endpoint: string;
   stdioCommand: string;

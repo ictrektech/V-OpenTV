@@ -201,38 +201,21 @@ export function vosMcpConfigJson(url: string, token: string): string {
 }
 
 export function buildVosMcpClientEntries(
-  agents: Array<{ appId: string; id: string; label: string; engine: string }>,
   endpoint: string,
   internalEndpoint: string,
   token: string,
 ) {
-  const rows = agents.map(agent => {
-    const configText = vosMcpConfigJson(endpoint, token);
-    return {
-      id: agent.appId,
-      hostId: agent.id,
-      name: `${agent.label} (${agent.engine})`,
-      format: 'json' as const,
-      pathHint: 'MCP settings (Streamable HTTP)',
-      configText,
-      httpConfigText: configText,
-      internalHttpConfigText: vosMcpConfigJson(internalEndpoint, token),
-      stdioConfigText: configText,
-      supportsOneClickSetup: false,
-    };
-  });
-  const genericText = vosMcpConfigJson(endpoint, token);
-  rows.push({
+  const configText = vosMcpConfigJson(internalEndpoint, token);
+  return [{
     id: 'generic-mcp',
     hostId: 'mcp',
     name: 'Generic MCP (Streamable HTTP)',
     format: 'json' as const,
     pathHint: 'MCP settings (Streamable HTTP)',
-    configText: genericText,
-    httpConfigText: genericText,
-    internalHttpConfigText: vosMcpConfigJson(internalEndpoint, token),
-    stdioConfigText: genericText,
+    configText,
+    httpConfigText: configText,
+    internalHttpConfigText: configText,
+    stdioConfigText: configText,
     supportsOneClickSetup: false,
-  });
-  return rows;
+  }];
 }

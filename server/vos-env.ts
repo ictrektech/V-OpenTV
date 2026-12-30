@@ -44,6 +44,32 @@ export function vosInternalMcpOrigin(): string {
   return (explicit || `http://v-opentv:${env.OPENTV_PORT?.trim() || '41730'}`).replace(/\/+$/, '');
 }
 
+/** Platform internal HTTP gateway used by VOS apps (no self-signed TLS). */
+export function vosInternalGatewayOrigin(): string {
+  const host = env.VOS_HOST_GW_IP?.trim() || '172.17.0.1';
+  const port = env.VOS_API_GW_PORT_INTERNAL?.trim() || '1182';
+  return `http://${host}:${port}`;
+}
+
+export function vosInternalGatewayPort(): string {
+  return env.VOS_API_GW_PORT_INTERNAL?.trim() || '1182';
+}
+
+export function vosInternalGatewayMcpEndpoint(basePath: string): string {
+  return `${vosInternalGatewayOrigin()}${basePath}/mcp`;
+}
+
+/** Same internal gateway port reached via the host's LAN address (for agents outside the VOS bridge). */
+export function vosLanGatewayMcpEndpoint(publicEndpoint: string, basePath: string): string | undefined {
+  try {
+    const url = new URL(publicEndpoint);
+    if (url.hostname === '127.0.0.1' || url.hostname === 'localhost' || url.hostname === '::1') return undefined;
+    return `http://${url.hostname}:${vosInternalGatewayPort()}${basePath}/mcp`;
+  } catch {
+    return undefined;
+  }
+}
+
 export function viviHarnessBaseUrl(): string {
   return (env.VIVI_HARNESS_BASE_URL?.trim() || 'http://v-harness:8080').replace(/\/+$/, '');
 }

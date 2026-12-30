@@ -118,12 +118,14 @@ test('VOS token exchanges for OpenTV MCP config and token; rotation invalidates 
     clients: Array<{ id: string; name: string; pathHint?: string; httpConfigText: string; configText: string }>;
   };
   assert.ok(cfg.tokenExpiresAt, 'config exposes real token expiry');
-  assert.ok(cfg.internalEndpoint?.startsWith('http://v-opentv:'), 'internal plain-HTTP endpoint offered for VOS containers');
+  assert.ok(cfg.internalEndpoint?.startsWith('http://172.17.0.1:1182'), 'internal plain-HTTP gateway endpoint offered for VOS agents');
+  assert.equal(cfg.clients.length, 1, 'VOS mode exposes one universal MCP client entry');
   const generic = cfg.clients.find(c => c.id === 'generic-mcp')!;
   assert.ok(generic, 'generic MCP client entry is present');
   assert.ok(!generic.pathHint?.includes('MCPHub'), 'no MCPHub dependency in config path hint');
 
   const parsed = JSON.parse(generic.httpConfigText) as { mcpServers: { opentv: { url: string; headers?: { Authorization?: string } } } };
+  assert.equal(parsed.mcpServers.opentv.url, cfg.internalEndpoint, 'desktop config prefers the internal gateway endpoint');
   const authHeader = parsed.mcpServers.opentv.headers?.Authorization ?? '';
   assert.match(authHeader, /^Bearer otv_mcp_/);
   assert.equal(generic.configText, generic.httpConfigText);
@@ -282,4 +284,13 @@ test('MCP connections record client identity per user and support disconnect', a
   assert.equal(disconnect.status, 200);
   const afterCfg = await (await call('/api/mcp/config', 'vos-alice')).json() as typeof aliceCfg;
   assert.ok(!(afterCfg.connections ?? []).some(c => c.id === sessionId), 'disconnected client is removed');
+});
+
+test('LAN gateway fallback endpoint derives from the public host and skips loopback', async () => {
+  const { vosLanGatewayMcpEndpoint } = await import('../server/vos-env.ts');
+  assert.equal(
+    vosLanGatewayMcpEndpoint('https://10.144.144.232:1180/app/com.ictrek.v-opentv/mcp', '/app/com.ictrek.v-opentv'),
+    'http://10.144.144.232:1182/app/com.ictrek.v-opentv/mcp',
+  );
+  assert.equal(vosLanGatewayMcpEndpoint('http://127.0.0.1:41730/mcp', ''), undefined);
 });

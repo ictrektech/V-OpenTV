@@ -68,7 +68,8 @@ export function SettingsMcpSection() {
   const connections = mcpConfig?.connections ?? [];
   const selectedClient = clients.find((c) => c.id === activeMcpClient) ?? clients[0];
   const mcpToolCount = mcpConfig?.tools?.length;
-  const rotateUrl = mcpConfig?.endpoint ? `${mcpConfig.endpoint.replace(/\/mcp\/?$/, '')}/api/mcp/token/rotate` : '';
+  const rotateBase = (mcpConfig?.internalEndpoint || mcpConfig?.endpoint || '').replace(/\/mcp\/?$/, '');
+  const rotateUrl = rotateBase ? `${rotateBase}/api/mcp/token/rotate` : '';
   const tokenExpiresText = mcpConfig?.tokenExpiresAt ? new Date(mcpConfig.tokenExpiresAt).toLocaleString() : '';
   const buildDesktopPayload = (configText: string) => {
     const lines = [
@@ -86,6 +87,12 @@ export function SettingsMcpSection() {
       lines.push(t.plugins.desktopPromptRuleToken
         .replace('{expires}', tokenExpiresText)
         .replace('{rotateUrl}', rotateUrl));
+    }
+    if (mcpConfig?.vosMode && mcpConfig.endpoint) {
+      lines.push(t.plugins.desktopPromptRulePublicFallback
+        .replace('{lanEndpoint}', mcpConfig.lanEndpoint ?? mcpConfig.endpoint)
+        .replace('{endpoint}', mcpConfig.endpoint));
+      lines.push(t.plugins.desktopPromptDshNote);
     }
     lines.push(t.plugins.desktopPromptRuleNoAutoUpdate);
     return lines.join('\n');
@@ -122,7 +129,7 @@ export function SettingsMcpSection() {
             )}
           </div>
           <div className="otv-sc-card-pad">
-            {clients.length > 0 && (
+            {clients.length > 1 && (
               <Tabs
                 variant="pill"
                 size="sm"
@@ -262,6 +269,12 @@ export function SettingsMcpSection() {
               <div className="otv-sc-row-desc" style={{ fontFamily: 'var(--otv-font-mono)' }}>
                 {mcpConfig?.vosMode ? (mcpConfig.internalEndpoint ?? '') : (mcpConfig?.stdioCommand ?? 'npm run mcp')}
               </div>
+              {mcpConfig?.vosMode && mcpConfig.lanEndpoint && (
+                <div className="otv-sc-row-desc">
+                  <span>{t.plugins.lanEndpointLabel}: </span>
+                  <span style={{ fontFamily: 'var(--otv-font-mono)' }}>{mcpConfig.lanEndpoint}</span>
+                </div>
+              )}
             </div>
             <Button type="button" variant="secondary" size="sm" icon={copiedId === 'stdio' ? <RiCheckLine size={13} aria-hidden="true" /> : <RiFileCopyLine size={13} aria-hidden="true" />} onClick={() => void copyText(mcpConfig?.vosMode ? (mcpConfig.internalEndpoint ?? '') : (mcpConfig?.stdioCommand ?? 'npm run mcp'), 'stdio')}><span>{isZh ? '复制' : 'Copy'}</span></Button>
           </div>
