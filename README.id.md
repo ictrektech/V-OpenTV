@@ -36,7 +36,7 @@
 
 ✨ OpenTV adalah **alternatif open-source dan local-first untuk Higgsfield & LibTV** — sekaligus **alat open-source terbaik untuk membuat dan menonton drama pendek serta motion comic populer** untuk **ReelShort, DramaBox, PineDrama, dan Hongguo** dengan **💸 biaya produksi hanya 1/10-nya**.
 
-- 🤖 **BYOA Native — Sutradarai Drama Pendek Lengkap dengan Agen Coding Anda.** Jalankan bedah naskah, DAG kanvas tak terbatas, keyframe, video, lip-sync, dan mastering FFmpeg langsung dari **GPT-6.3 Astra** (analisis frame / 3D / subtitel), **Codex**, **Claude Code**, **DeepSeek (DSH)**, **Antigravity**, atau **WorkBuddy** melalui **50 Headless MCP tools**.
+- 🤖 **BYOA Native — Sutradarai Drama Pendek Lengkap dengan Agen Coding Anda.** Jalankan bedah naskah, DAG kanvas tak terbatas, keyframe, video, lip-sync, dan mastering FFmpeg langsung dari **GPT-6.3 Astra** (analisis frame / 3D / subtitel), **Codex**, **Claude Code**, **DeepSeek (DSH)**, **Antigravity**, atau **WorkBuddy** melalui **48 Headless MCP tools**.
 - 🎬 **210+ Alur Kerja Drama Pendek Sekali Klik yang Siap Di-Remix.** Mulai dari 210+ templat bawaan untuk drama pendek, motion comic, iklan lip-sync, dan pengujian A/B — ganti pemeran, gaya visual, suara, dan bahasa dalam hitungan menit.
 - 🌍 **Buat Satu Drama Pendek, Monetisasi Secara Global:** 🎨 Buat → 🗣️ Lokalisasi → 💰 Distribusikan. Produksi dengan biaya 1/10 menggunakan **MiniMax H3**, **HappyWan**, **MAGI-2**, dan **Nano Banana 3**, lalu ubah satu storyboard utama menjadi sulih suara EN/JA/KO/ES, lip-sync, dan SRT — monetisasi secara bersamaan di **ReelShort, DramaBox, PineDrama, BUMP, Vigloo, Hongguo, TikTok & Instagram Reels**.
 - 💻 **Local-First & Konkurensi Tanpa Batas.** Folder lokal standar + aplikasi desktop Electron native. Jalankan **100% tanpa perlu login dengan BYOK** (`631+` model), atau login dengan **[OpenDesign Go](https://go.open-design.ai/?utm_source=github&utm_medium=referral&utm_campaign=opentv&utm_content=readme_id)** untuk akses terpadu ke LLM terdepan dan model multimodal.
@@ -224,7 +224,7 @@ OpenTV menyediakan **210+ templat video siap di-remix** (drama pendek, motion co
 
 | Dimensi | Studio SaaS Tertutup | OpenTV |
 | --- | --- | --- |
-| **Arsitektur Agen** | Asisten bawaan tertutup | **BYOA Native + 50 Headless MCP Tools** (GPT-6.3 Astra / Codex / Claude Code / DeepSeek DSH) |
+| **Arsitektur Agen** | Asisten bawaan tertutup | **BYOA Native + 48 Headless MCP Tools** (GPT-6.3 Astra / Codex / Claude Code / DeepSeek DSH) |
 | **Konkurensi** | Antrean cloud tugas tunggal (`HTTP 429`) | **Penjadwalan lokal tanpa batas** + BYOK multi-penyedia + SHA-256 optimistic locking |
 | **Model & Biaya** | Kredit proprietary (`~$15–$50+`/ep) | **BYOK Terbuka** (631+ model) + **OpenDesign Go** sesuai harga dasar (**`~$1.50–$3.50`/ep**) |
 | **Sinkronisasi Satu Paket** | Tagihan agen & video terpisah | **Sinkronisasi `cc-switch` desktop**: satu paket untuk agen coding & video multimodal |
@@ -334,7 +334,7 @@ Susun naskah dan storyboard sekali saja — gunakan OpenTV untuk menghasilkan su
 | Area | Tersedia Hari Ini | Roadmap (Sedang Dikerjakan) |
 | --- | --- | --- |
 | **100+ Templat Viral** | 4 templat bawaan + Simpan Kanvas Apa Pun + `.opentv.zip` | **TOP 100 Templat Drama Pendek, Komik Multi-Episode & Iklan** (ReelShort / DramaBox / Hongguo) |
-| **Sinkronisasi Agen Satu Paket** | Login OpenDesign Go + `npm run setup` + 50 MCP tools | **Sinkronisasi LLM `cc-switch` Desktop** ke Codex / Claude / Antigravity / Hermes / OpenCode + **DSH / WorkBuddy / ChatGPT** |
+| **Sinkronisasi Agen Satu Paket** | Login OpenDesign Go + `npm run setup` + 48 MCP tools | **Sinkronisasi LLM `cc-switch` Desktop** ke Codex / Claude / Antigravity / Hermes / OpenCode + **DSH / WorkBuddy / ChatGPT** |
 | **VLM & 3D Blockout Previz** | Node LLM khusus `text`, `script`, dan `director` | **Analisis frame & subtitel otomatis GPT-6.3 Astra** + rendering blockout **Computer Use Blender / 3D berbasis Rust murni (`Sculta`)** untuk memangkas biaya 10× lebih lanjut |
 | **Runtime GPU Lokal `$0/s`** | Gateway mode ganda (OpenDesign Go + BYOK) + aplikasi Electron | **MiniMax H3 / ComfyUI lokal desktop sekali klik** untuk generasi lokal `$0/s` tanpa batas |
 | **Plugin & Skill Marketplace** | 3 Skills bawaan + MCP Resources | **Plugin Feishu / Notion / Web-Novel** (ambil naskah langsung ke kanvas) + **Skill Marketplace** |
@@ -342,7 +342,7 @@ Susun naskah dan storyboard sekali saja — gunakan OpenTV untuk menghasilkan su
 
 <a id="technical-guide"></a>
 
-## 🛠️ Konfigurasi Headless & 50 MCP Tools
+## 🛠️ Konfigurasi Headless & 48 MCP Tools
 
 <a id="agent-setup"></a> <a id="choose-agent"></a>
 
@@ -403,14 +403,13 @@ Tersedia kontrol headless penuh melalui Stdio terkelola (`~/.opentv/run-mcp.mjs`
 }
 ```
 
-### 50 Headless MCP Tools
+### 48 Headless MCP Tools
 
 - **Perubahan API Alur Kerja (Workflow API).** Untuk `opentv_run_workflow` dan `POST /api/projects/:id/canvases/:cid/run`, kirimkan `nodeIds` unik yang tidak kosong, atau `all: true` secara eksplisit. Cakupan yang tidak disertakan, ambigu, atau kosong akan ditolak. Jika status hasil eksekusi agen tidak diketahui, periksa tugas dan penyedia terlebih dahulu sebelum membuat ulang secara manual di Studio.
 - Di Studio, pilih node untuk menetapkan subjek. Tentukan cakupan eksekusi dan sumber media secara eksplisit untuk membatasi putaran eksekusi. Untuk hasil parsial dalam sesi Studio, gunakan alat yang disebutkan oleh `readMore.tool` bersama call ID dan offset yang dikembalikan. Klien MCP mandiri dapat mengunci (pin) sumber media menggunakan `requiredProviderId` pada pemanggilan eksekusi.
 
 | Grup | Alat | Tujuan |
 | --- | --- | --- |
-| **Akun (2)** | `opentv_account_login`, `opentv_account_status` | Login browser ke OpenDesign & status kunci API |
 | **Adaptasi (6)** | `opentv_analyze_reference`, `opentv_adapt_analyze`, `opentv_adapt_list_sources`, `opentv_adapt_get_source`, `opentv_adapt_draft_script`, `opentv_adapt_build_workflow` | Menganalisis referensi, mengambil sumber, menyusun draf naskah, dan membangun alur kerja yang dapat disunting |
 | **Film-Game Interaktif (8)** | `opentv_interactive_list`, `opentv_interactive_get`, `opentv_interactive_create`, `opentv_interactive_import_canvas`, `opentv_interactive_save`, `opentv_interactive_validate`, `opentv_interactive_simulate`, `opentv_interactive_export` | Membuat, memvalidasi, menyimulasikan, dan mengekspor cerita film-game interaktif |
 | **Proyek & Diagnostik (7)** | `opentv_doctor`, `opentv_list_projects`, `opentv_create_project`, `opentv_open_project`, `opentv_open_preview`, `opentv_list_canvases`, `opentv_create_canvas` | Diagnostik FFmpeg/penyedia, proyek, pratinjau & tab kanvas |

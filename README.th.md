@@ -36,7 +36,7 @@
 
 ✨ OpenTV คือ**ทางเลือกโอเพนซอร์สแบบ local-first แทน Higgsfield & LibTV** และยังเป็น**เครื่องมือโอเพนซอร์สที่ดีที่สุดทั้งสำหรับสร้างและรับชมซีรีส์สั้นและมอชันคอมิกสายฮิต** สำหรับ **ReelShort, DramaBox, PineDrama และ Hongguo** ด้วย **💸 ต้นทุนการผลิตเพียง 1/10**
 
-- 🤖 **BYOA แบบเนทีฟ — กำกับซีรีส์สั้นเรื่องเต็มด้วย Coding Agent ของคุณเอง** สั่งงานตั้งแต่การแตกบท, DAG บนแคนวาสไร้ขอบเขต, คีย์เฟรม, วิดีโอ, ลิปซิงก์ ไปจนถึงการมาสเตอร์ด้วย FFmpeg ได้โดยตรงจาก **GPT-6.3 Astra** (อ่านเฟรม / 3D / ซับไตเติล), **Codex**, **Claude Code**, **DeepSeek (DSH)**, **Antigravity** หรือ **WorkBuddy** ผ่าน **50 Headless MCP tools**
+- 🤖 **BYOA แบบเนทีฟ — กำกับซีรีส์สั้นเรื่องเต็มด้วย Coding Agent ของคุณเอง** สั่งงานตั้งแต่การแตกบท, DAG บนแคนวาสไร้ขอบเขต, คีย์เฟรม, วิดีโอ, ลิปซิงก์ ไปจนถึงการมาสเตอร์ด้วย FFmpeg ได้โดยตรงจาก **GPT-6.3 Astra** (อ่านเฟรม / 3D / ซับไตเติล), **Codex**, **Claude Code**, **DeepSeek (DSH)**, **Antigravity** หรือ **WorkBuddy** ผ่าน **48 Headless MCP tools**
 - 🎬 **เวิร์กโฟลว์ซีรีส์สั้นกว่า 210 แบบ รีมิกซ์ได้ในคลิกเดียว** เริ่มจากเทมเพลตสำเร็จรูปกว่า 210 แบบ ทั้งซีรีส์สั้น, มอชันคอมิก, โฆษณาลิปซิงก์ และเทมเพลต A/B — เปลี่ยนนักแสดง สไตล์ภาพ เสียงพากย์ และภาษาได้ในไม่กี่นาที
 - 🌍 **ทำซีรีส์สั้นเรื่องเดียว สร้างรายได้ทั่วโลก:** 🎨 สร้าง → 🗣️ แปลและพากย์ → 💰 กระจายเผยแพร่ ผลิตด้วยต้นทุน 1/10 ด้วย **MiniMax H3**, **HappyWan**, **MAGI-2** และ **Nano Banana 3** แล้วต่อยอดสตอรีบอร์ดต้นฉบับเดียวเป็นเสียงพากย์ EN/JA/KO/ES, ลิปซิงก์ และ SRT — สร้างรายได้พร้อมกันบน **ReelShort, DramaBox, PineDrama, BUMP, Vigloo, Hongguo, TikTok และ Instagram Reels**
 - 💻 **Local-First และรันพร้อมกันได้ไม่จำกัด** โฟลเดอร์ในเครื่องธรรมดา + แอปเดสก์ท็อป Electron แบบเนทีฟ ใช้งานได้ **โดยไม่ต้องล็อกอิน 100% ด้วย BYOK** (โมเดล `631+` ตัว) หรือล็อกอินด้วย **[OpenDesign Go](https://go.open-design.ai/?utm_source=github&utm_medium=referral&utm_campaign=opentv&utm_content=readme_th)** เพื่อเข้าถึง LLM ระดับแนวหน้าและโมเดล multimodal แบบรวมศูนย์
@@ -237,7 +237,7 @@ OpenTV มาพร้อม **เทมเพลตวิดีโอพร้�
 
 | มิติ | สตูดิโอ SaaS แบบปิด | OpenTV |
 | --- | --- | --- |
-| **สถาปัตยกรรมเอเจนต์** | ผู้ช่วยในตัวแบบปิด | **BYOA แบบเนทีฟ + 50 Headless MCP Tools** (GPT-6.3 Astra / Codex / Claude Code / DeepSeek DSH) |
+| **สถาปัตยกรรมเอเจนต์** | ผู้ช่วยในตัวแบบปิด | **BYOA แบบเนทีฟ + 48 Headless MCP Tools** (GPT-6.3 Astra / Codex / Claude Code / DeepSeek DSH) |
 | **การรันพร้อมกัน** | คิวงานบนคลาวด์ทีละงาน (`HTTP 429`) | **จัดตารางงานในเครื่องแบบไม่จำกัด** + BYOK หลายผู้ให้บริการ + SHA-256 optimistic locks |
 | **โมเดลและต้นทุน** | เครดิตเฉพาะของแพลตฟอร์ม (`~$15–$50+`/ตอน) | **BYOK แบบเปิด** (631+ โมเดล) + **OpenDesign Go** ราคาทุน (**`~$1.50–$3.50`/ตอน**) |
 | **ซิงก์แผนเดียว** | แยกบิลเอเจนต์และวิดีโอ | **ซิงก์ `cc-switch` บนเดสก์ท็อป**: แผนเดียวสำหรับ coding agent และวิดีโอ multimodal |
@@ -385,7 +385,7 @@ ID ช่วยจัดกลุ่มโมเดลในรายการ�
 | ด้าน | ใช้งานได้แล้ววันนี้ | โรดแมป (กำลังดำเนินการ) |
 | --- | --- | --- |
 | **เทมเพลตไวรัลกว่า 100 แบบ** | เทมเพลตในตัว 4 แบบ + บันทึกแคนวาสใดก็ได้ + `.opentv.zip` | **เทมเพลตซีรีส์สั้น คอมิกหลายตอน และโฆษณา TOP 100** (ReelShort / DramaBox / Hongguo) |
-| **ซิงก์เอเจนต์แผนเดียว** | ล็อกอิน OpenDesign Go + `npm run setup` + MCP tools 50 รายการ | **ซิงก์ LLM `cc-switch` บนเดสก์ท็อป** เข้าสู่ Codex / Claude / Antigravity / Hermes / OpenCode + **DSH / WorkBuddy / ChatGPT** |
+| **ซิงก์เอเจนต์แผนเดียว** | ล็อกอิน OpenDesign Go + `npm run setup` + MCP tools 48 รายการ | **ซิงก์ LLM `cc-switch` บนเดสก์ท็อป** เข้าสู่ Codex / Claude / Antigravity / Hermes / OpenCode + **DSH / WorkBuddy / ChatGPT** |
 | **VLM และ 3D Blockout Previz** | โหนด LLM เฉพาะทาง `text`, `script` และ `director` | **การอ่านเฟรมและสร้างซับไตเติลอัตโนมัติด้วย GPT-6.3 Astra** + การเรนเดอร์ blockout ด้วย **Computer Use Blender / 3D แบบ Rust ล้วน (`Sculta`)** เพื่อลดต้นทุนลงอีก 10 เท่า |
 | **Local `$0/s` GPU Runtime** | เกตเวย์สองโหมด (OpenDesign Go + BYOK) + แอป Electron | **MiniMax H3 / ComfyUI ในเครื่องบนเดสก์ท็อปด้วยคลิกเดียว** เพื่อสร้างได้ไม่จำกัดที่ `$0/s` ในเครื่อง |
 | **ปลั๊กอินและ Skill Marketplace** | Skills ในตัว 3 รายการ + MCP Resources | **ปลั๊กอิน Feishu / Notion / นิยายเว็บ** (ดึงบทเข้าแคนวาสโดยตรง) + **Skill Marketplace** |
@@ -393,7 +393,7 @@ ID ช่วยจัดกลุ่มโมเดลในรายการ�
 
 <a id="technical-guide"></a>
 
-## 🛠️ การติดตั้งแบบ Headless และ MCP Tools 50 รายการ
+## 🛠️ การติดตั้งแบบ Headless และ MCP Tools 48 รายการ
 
 <a id="agent-setup"></a> <a id="choose-agent"></a>
 
@@ -454,14 +454,13 @@ ID ช่วยจัดกลุ่มโมเดลในรายการ�
 }
 ```
 
-### Headless MCP Tools 50 รายการ
+### Headless MCP Tools 48 รายการ
 
 - **การเปลี่ยนแปลง Workflow API** สำหรับ `opentv_run_workflow` และ `POST /api/projects/:id/canvases/:cid/run` ให้ส่ง `nodeIds` ที่ไม่ว่างและไม่ซ้ำกัน หรือส่ง `all: true` อย่างชัดเจนอย่างใดอย่างหนึ่ง ขอบเขตที่ขาดหาย กำกวม หรือว่างเปล่าจะถูกปฏิเสธ หากการรันของ Agent ไม่ทราบผลลัพธ์ ให้ตรวจสอบ job และ provider ก่อนสร้างซ้ำด้วยตนเองใน Studio
 - ใน Studio ให้เลือกโหนดเพื่อระบุหัวข้อที่ต้องการ เลือกขอบเขตการรันและแหล่งสื่ออย่างชัดเจนเพื่อจำกัดเทิร์นนั้น สำหรับผลลัพธ์บางส่วนในเซสชัน Studio ให้ใช้เครื่องมือที่ระบุใน `readMore.tool` พร้อม call ID และ offset ที่ได้รับกลับมา ส่วน MCP client แบบสแตนด์อโลนสามารถปักหมุดแหล่งสื่อด้วย `requiredProviderId` ในการเรียกรัน
 
 | กลุ่ม | เครื่องมือ | วัตถุประสงค์ |
 | --- | --- | --- |
-| **Account (2)** | `opentv_account_login`, `opentv_account_status` | ล็อกอินผ่านเบราว์เซอร์ไปยัง OpenDesign และสถานะ API key |
 | **Adaptation (6)** | `opentv_analyze_reference`, `opentv_adapt_analyze`, `opentv_adapt_list_sources`, `opentv_adapt_get_source`, `opentv_adapt_draft_script`, `opentv_adapt_build_workflow` | วิเคราะห์สื่ออ้างอิง ดึงแหล่งข้อมูล ร่างบท และสร้างเวิร์กโฟลว์ที่แก้ไขได้ |
 | **Interactive Film-Game (8)** | `opentv_interactive_list`, `opentv_interactive_get`, `opentv_interactive_create`, `opentv_interactive_import_canvas`, `opentv_interactive_save`, `opentv_interactive_validate`, `opentv_interactive_simulate`, `opentv_interactive_export` | เขียน ตรวจสอบ จำลอง และส่งออกเรื่องราวแบบ interactive film-game |
 | **Projects & Doctor (7)** | `opentv_doctor`, `opentv_list_projects`, `opentv_create_project`, `opentv_open_project`, `opentv_open_preview`, `opentv_list_canvases`, `opentv_create_canvas` | วินิจฉัย FFmpeg/provider, โปรเจกต์, พรีวิว และแท็บแคนวาส |

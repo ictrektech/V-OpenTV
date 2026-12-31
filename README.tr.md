@@ -32,7 +32,7 @@
 
 ✨ OpenTV, **Higgsfield ve LibTV’ye açık kaynaklı, yerel öncelikli alternatiftir**. **ReelShort, DramaBox, PineDrama ve Hongguo** için **hit kısa dizi ve hareketli çizgi romanları hem üretebileceğiniz hem izleyebileceğiniz en iyi açık kaynak araçtır**. Üretim maliyeti **💸 1/10’a iner**.
 
-- 🤖 **Yerleşik BYOA (kendi ajanınızı getirin) — Kodlama Ajanınızla Baştan Sona Kısa Dizi Yönetin.** Senaryo dökümünü, sonsuz tuvaldeki DAG’leri, anahtar kareleri, videoyu, dudak senkronunu ve FFmpeg ile son işlemi **50 arayüzsüz (headless) MCP aracı** üzerinden doğrudan **GPT-6.3 Astra** (kare okuma / 3D / altyazı), **Codex**, **Claude Code**, **DeepSeek (DSH)**, **Antigravity** veya **WorkBuddy** ile yürütün.
+- 🤖 **Yerleşik BYOA (kendi ajanınızı getirin) — Kodlama Ajanınızla Baştan Sona Kısa Dizi Yönetin.** Senaryo dökümünü, sonsuz tuvaldeki DAG’leri, anahtar kareleri, videoyu, dudak senkronunu ve FFmpeg ile son işlemi **48 arayüzsüz (headless) MCP aracı** üzerinden doğrudan **GPT-6.3 Astra** (kare okuma / 3D / altyazı), **Codex**, **Claude Code**, **DeepSeek (DSH)**, **Antigravity** veya **WorkBuddy** ile yürütün.
 - 🎬 **Tek Tıkla Uyarlanabilen 210+ Kısa Dizi İş Akışı.** 210+ hazır kısa dizi, hareketli çizgi roman, dudak senkronlu reklam ve A/B şablonundan başlayın; oyuncuları, görsel stili, sesleri ve dilleri dakikalar içinde değiştirin.
 - 🌍 **Tek Kısa Dizi Üretin, Tüm Dünyada Gelir Elde Edin:** 🎨 Üret → 🗣️ Yerelleştir → 💰 Dağıt. **MiniMax H3**, **HappyWan**, **MAGI-2** ve **Nano Banana 3** ile 1/10 maliyetle üretin; ardından tek bir ana storyboard’dan EN/JA/KO/ES dublaj, dudak senkronu ve SRT çıkarın. **ReelShort, DramaBox, PineDrama, BUMP, Vigloo, Hongguo, TikTok ve Instagram Reels** üzerinde aynı anda gelir elde edin.
 - 💻 **Yerel Öncelikli ve Sınırsız Eşzamanlılık.** Projeleriniz bilgisayarınızda sıradan klasörlerde durur, masaüstü uygulaması Electron ile çalışır. **BYOK (kendi anahtarınızı getirin) ile hiç oturum açmadan** çalıştırın (`631+` model) ya da öncü LLM’lere ve çok modlu modellere tek yerden erişmek için **[OpenDesign Go](https://go.open-design.ai/?utm_source=github&utm_medium=referral&utm_campaign=opentv&utm_content=readme_tr)** ile oturum açın.
@@ -236,7 +236,7 @@ OpenTV’de **uyarlamaya hazır 210+ video şablonu** (kısa diziler, hareketli 
 
 | Özellik | Kapalı SaaS Stüdyoları | OpenTV |
 | --- | --- | --- |
-| **Ajan Mimarisi** | Kapalı, yerleşik asistan | **Yerleşik BYOA + 50 Arayüzsüz MCP Aracı** (GPT-6.3 Astra / Codex / Claude Code / DeepSeek DSH) |
+| **Ajan Mimarisi** | Kapalı, yerleşik asistan | **Yerleşik BYOA + 48 Arayüzsüz MCP Aracı** (GPT-6.3 Astra / Codex / Claude Code / DeepSeek DSH) |
 | **Eşzamanlılık** | Tek işlik bulut kuyrukları (`HTTP 429`) | **Sınırsız yerel zamanlama** + çok sağlayıcılı BYOK + SHA-256 iyimser kilitler |
 | **Modeller ve Maliyet** | Kapalı kredi sistemi (bölüm başına `~$15–$50+`) | **Açık BYOK** (631+ model) + maliyetine **OpenDesign Go** (**bölüm başına `~$1.50–$3.50`**) |
 | **Tek Plan Eşitleme** | Ajan ve video için ayrı faturalar | **Masaüstü `cc-switch` eşitlemesi**: kodlama ajanları ve çok modlu video için tek plan |
@@ -384,7 +384,7 @@ Senaryoyu ve storyboard’u bir kez hazırlayın; ilk **100 bin dolarlık hit di
 | Alan | Bugün Hazır | Yol Haritası (Devam Ediyor) |
 | --- | --- | --- |
 | **100+ Viral Şablon** | 4 yerleşik şablon + istediğiniz tuvali kaydetme + `.opentv.zip` | **EN İYİ 100 Kısa Dizi, Çok Bölümlü Çizgi Roman ve Reklam Şablonu** (ReelShort / DramaBox / Hongguo) |
-| **Tek Planla Ajan Eşitleme** | OpenDesign Go oturumu + `npm run setup` + 50 MCP aracı | Codex / Claude / Antigravity / Hermes / OpenCode + **DSH / WorkBuddy / ChatGPT** için **masaüstü `cc-switch` LLM eşitlemesi** |
+| **Tek Planla Ajan Eşitleme** | OpenDesign Go oturumu + `npm run setup` + 48 MCP aracı | Codex / Claude / Antigravity / Hermes / OpenCode + **DSH / WorkBuddy / ChatGPT** için **masaüstü `cc-switch` LLM eşitlemesi** |
 | **VLM ve 3D Yerleşim Ön Görselleştirmesi** | Ayrı `text`, `script` ve `director` LLM düğümleri | **GPT-6.3 Astra ile kare okuma ve otomatik altyazı** + maliyeti 10 kat daha düşürmek için **Computer Use Blender / tamamen Rust 3D (`Sculta`)** ile yerleşim render’ı |
 | **Yerel `$0/s` GPU Çalışma Ortamı** | Çift modlu ağ geçidi (OpenDesign Go + BYOK) + Electron uygulaması | Sınırsız `$0/s` yerel üretim için **masaüstünde tek tıkla yerel MiniMax H3 / ComfyUI** |
 | **Eklentiler ve Skill Pazarı** | 3 yerleşik Skill + MCP kaynakları | **Feishu / Notion / Web Romanı Eklentileri** (senaryoları doğrudan tuvale çeker) + **Skill Pazarı** |
@@ -392,7 +392,7 @@ Senaryoyu ve storyboard’u bir kez hazırlayın; ilk **100 bin dolarlık hit di
 
 <a id="technical-guide"></a>
 
-## 🛠️ Arayüzsüz Kurulum ve 50 MCP Aracı
+## 🛠️ Arayüzsüz Kurulum ve 48 MCP Aracı
 
 <a id="agent-setup"></a> <a id="choose-agent"></a>
 
@@ -453,14 +453,13 @@ OpenTV’yi arayüz açmadan, yönetilen Stdio (`~/.opentv/run-mcp.mjs`) veya St
 }
 ```
 
-### 50 Arayüzsüz MCP Aracı
+### 48 Arayüzsüz MCP Aracı
 
 - **İş akışı API değişikliği.** `opentv_run_workflow` ve `POST /api/projects/:id/canvases/:cid/run` için ya boş olmayan ve yinelenmeyen `nodeIds` ya da açıkça `all: true` gönderin. Eksik, belirsiz veya boş kapsamlar reddedilir. Ajanın başlattığı bir çalıştırmanın sonucu belli değilse Studio’da elle yeniden üretmeden önce işi ve sağlayıcıyı kontrol edin.
 - Ajanın hangi düğümler üzerinde çalışacağını göstermek için Studio’da o düğümleri seçin. Ajanın bu istekte yapacaklarını sınırlamak için çalıştırma kapsamını ve medya kaynağını açıkça belirleyin. Studio oturumunda sonucun yalnızca bir kısmı gelirse `readMore.tool` alanında yazan aracı, yanıttaki çağrı kimliği ve ofsetle çalıştırın. Bağımsız MCP istemcileri, çalıştırma çağrılarında `requiredProviderId` ile medya kaynağını sabitleyebilir.
 
 | Grup | Araçlar | Amaç |
 | --- | --- | --- |
-| **Hesap (2)** | `opentv_account_login`, `opentv_account_status` | OpenDesign’a tarayıcıdan giriş ve API anahtarı durumu |
 | **Uyarlama (6)** | `opentv_analyze_reference`, `opentv_adapt_analyze`, `opentv_adapt_list_sources`, `opentv_adapt_get_source`, `opentv_adapt_draft_script`, `opentv_adapt_build_workflow` | Referansı çözümler, kaynakları getirir, senaryo taslağı yazar ve düzenlenebilir iş akışı kurar |
 | **Etkileşimli Film-Oyun (8)** | `opentv_interactive_list`, `opentv_interactive_get`, `opentv_interactive_create`, `opentv_interactive_import_canvas`, `opentv_interactive_save`, `opentv_interactive_validate`, `opentv_interactive_simulate`, `opentv_interactive_export` | Etkileşimli film-oyun hikayelerini yazar, doğrular, simüle eder ve dışa aktarır |
 | **Projeler ve Tanılama (7)** | `opentv_doctor`, `opentv_list_projects`, `opentv_create_project`, `opentv_open_project`, `opentv_open_preview`, `opentv_list_canvases`, `opentv_create_canvas` | FFmpeg/sağlayıcı tanılama, projeler, önizlemeler ve tuval sekmeleri |

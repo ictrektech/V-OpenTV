@@ -662,7 +662,6 @@ describe('OpenDesign TV Tracert Tracking Integration Tests', () => {
     assert.ok(action.includes("trackUiClick(pricingPageAreas[hookId], 'open_pricing', { hook_id: hookId, nav_target: 'pricing', ...campaign })"));
     assert.equal(resolveTrackingPage('/pricing'), 'pricing');
     for (const [file, hook] of [
-      ['home/HomeShell', 'sidebar_pricing'],
       ['chrome/ProjectTabBar', 'home_banner_pricing'], ['chrome/ProjectTabBar', 'home_campaign_pricing'],
       ['chrome/GlobalAccountMenu', 'canvas_header_pricing'],
     ]) {
@@ -1490,30 +1489,6 @@ exec sleep 30`);
           () => collector.events.some((e) => e.event === 'account_sign_in_result'),
           5_000,
         );
-        for (const name of ['opentv_account_login', 'opentv_account_status']) {
-          const response = await fetch(`${url}/mcp`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Tracert-Session-Id': 'mcp-login-session' },
-            body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name, arguments: {} } }),
-          });
-          assert.equal(response.status, 200);
-          await response.json();
-          await waitForCondition(() => collector.events.some(e => e.properties?.tool_name === name));
-          const calls = collector.events.filter(e => e.event === 'tool_call_finished' && e.properties?.tool_name === name);
-          assert.equal(calls.length, 1);
-          assert.equal(calls[0].properties?.outcome, name === 'opentv_account_login' ? 'failure' : 'success');
-        }
-        await waitForCondition(() => collector.events.some(e => e.event === 'account_sign_in_result' &&
-          e.properties?.hook_id === 'mcp_account_signin'));
-        const attempts = collector.events.filter(e => e.event === 'account_sign_in_result' &&
-          e.properties?.hook_id === 'mcp_account_signin');
-        assert.equal(attempts.length, 1);
-        assert.equal(attempts[0].properties?.surface, 'external_mcp');
-        assert.equal(attempts[0].properties?.outcome, 'failure');
-        assert.equal(attempts[0].properties?.exit_code, 1);
-        assert.equal(attempts[0].properties?.error_category, 'runtime');
-        assert.equal(attempts[0].identity?.session_id, 'mcp-login-session');
-        assert.doesNotMatch(JSON.stringify(collector.batches), /mock login failed|authUrl|controlKey|runtimeKey/);
       } finally {
         if (prevHome === undefined) delete process.env.HOME;
         else process.env.HOME = prevHome;

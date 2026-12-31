@@ -116,7 +116,7 @@ OpenDesign 账号请求仅对正式 API 和 Link 两个精确 HTTPS origin 发�
 | `desktop_update_install_skipped` | 业务事实 | Electron 主进程 | 位置不支持、离线、撤回或启动补装条件不满足 | 同上 | 未安装原因 |
 | `desktop_update_install_started` | 业务事实 | Electron 主进程 | 准备退出安装、立即重启安装或启动补装 | 同上 | 安装尝试次数 |
 | `desktop_update_install_finished` | 业务事实 | Electron 主进程 | 安装报错或下次启动确认目标版本 | [更新流程](../desktop/src/updates.ts)、[更新埋点](../desktop/src/updateTracking.ts) | 已确认的安装结果 |
-| `account_sign_in_result` | 业务事实 | Node 服务端 | `POST /api/account/login` 或 MCP `opentv_account_login` 启动的 OpenDesign (`vela`) 登录到达终态 | [`server/index.ts`](../server/index.ts)、[`server/mcp/account.ts`](../server/mcp/account.ts) | 账号登录转化率、各触点 `hook_id` 归因与失败分布 |
+| `account_sign_in_result` | 业务事实 | Node 服务端 | `POST /api/account/login` 启动的 OpenDesign (`vela`) 登录到达终态 | [`server/index.ts`](../server/index.ts)、[`server/mcp/account.ts`](../server/mcp/account.ts) | 账号登录转化率、各触点 `hook_id` 归因与失败分布 |
 | `work_created` | 业务事实 | Node 服务端 / MCP | 项目创建（空白 / 首页 Prompt / 模板 / 目录关联 / ZIP 导入）成功，含 UI 与外部 MCP | [`server/index.ts`](../server/index.ts)、[`server/mcp/tools.ts`](../server/mcp/tools.ts) | 发起创作数、入口来源分布、模板复用率 |
 | `generation_started` | 业务事实 | Node 服务端 / MCP | 节点进入执行、Sculta 构建/渲染或 Remake/Retake 开始生成 | [生成埋点](../server/generation-tracking.ts) | 生成尝试采样和转化分母 |
 | `generation_finished` | 业务事实 | Node 服务端 / MCP | 任意画布节点执行到达终态（统一收口在 `WorkflowExecutor.runNode`，覆盖单节点、整图批量子节点、Agent 与 MCP，零双计） | [`server/workflows/executor.ts`](../server/workflows/executor.ts) | 节点生成成功率、模型/渠道分布、重试率与成本 |
@@ -494,7 +494,7 @@ Seedance 2.6 活动沿用本页的 `home_banner` 和 `home_campaign` 事件。�
 - **隐私退化规则**：关闭遥测开关、开启 DNT/GPC 或环境强制关闭遥测时，外链退化为干净目标 URL（不含 `od_*` / `utm_*`），且点击零上报。
 - **闭集 `OPENTV_HOOK_IDS` 清单**：
   - 定价入口：`home_campaign_pricing`、`home_banner_pricing`、`sidebar_pricing`、`canvas_header_pricing`、`settings_usage_pricing`
-  - 冷启动与登录触点：`provider_setup_gate`、`sidebar_signin`、`canvas_avatar_signin`、`model_manager_signin`、`session_expired_401`、`agent_auth_signin`、`mcp_account_signin`（`surface=external_mcp`；`opentv_account_login` 与 `opentv_account_status` 每次调用各记录一次 `tool_call_finished`，仅发起登录的调用绑定 `account_sign_in_result`，授权链接、凭据与 vela 输出不得上报）
+  - 冷启动与登录触点：`provider_setup_gate`、`sidebar_signin`、`canvas_avatar_signin`、`model_manager_signin`、`session_expired_401`、`agent_auth_signin`、`mcp_account_signin`（`surface=external_mcp`；仅发起登录的调用绑定 `account_sign_in_result`，授权链接、凭据与 vela 输出不得上报）
   - 计费报错与弹窗转化：`pricing_modal_plans`、`pricing_modal_upgrade`、`pricing_modal_recharge`、`pricing_modal_signin`、`agent_topup`、`agent_upgrade`、`toast_billing_topup`、`toast_billing_upgrade`、`node_402_topup`、`node_403_upgrade`、`model_picker_upgrade`、`export_first_upgrade`（只接受校验通过的 OpenDesign HTTPS 地址，未登录独立版用户点击控制台升级或充值入口时打开公开价格页，确认工作区后才可跳转至计费控制台）
   - 设置中心账号与订阅：`settings_account_signin`、`settings_account_console`、`settings_subscription_manage`、`settings_subscription_recharge`
 

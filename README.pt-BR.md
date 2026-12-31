@@ -32,7 +32,7 @@
 
 ✨ O OpenTV é uma **alternativa de código aberto ao Higgsfield e ao LibTV que prioriza o trabalho local**. É também a **melhor ferramenta de código aberto para criar e assistir a mininovelas e quadrinhos animados de sucesso** para **ReelShort, DramaBox, PineDrama e Hongguo**, por **💸 um décimo do custo de produção**.
 
-- 🤖 **Use seu próprio agente de programação (BYOA) para dirigir mininovelas do início ao fim.** Com **50 ferramentas MCP sem interface gráfica**, você pode decupar o roteiro, organizar grafos de dependências (DAGs) na tela infinita, gerar quadros-chave e vídeos, sincronizar os lábios e finalizar a produção com o FFmpeg. Comande tudo pelo **GPT-6.3 Astra** (leitura de quadros, 3D e legendas), **Codex**, **Claude Code**, **DeepSeek (DSH)**, **Antigravity** ou **WorkBuddy**.
+- 🤖 **Use seu próprio agente de programação (BYOA) para dirigir mininovelas do início ao fim.** Com **48 ferramentas MCP sem interface gráfica**, você pode decupar o roteiro, organizar grafos de dependências (DAGs) na tela infinita, gerar quadros-chave e vídeos, sincronizar os lábios e finalizar a produção com o FFmpeg. Comande tudo pelo **GPT-6.3 Astra** (leitura de quadros, 3D e legendas), **Codex**, **Claude Code**, **DeepSeek (DSH)**, **Antigravity** ou **WorkBuddy**.
 - 🎬 **Mais de 210 fluxos de produção que você pode adaptar com um clique.** Escolha entre mais de 210 modelos de mininovelas, quadrinhos animados, anúncios com sincronização labial e testes A/B. Troque o elenco, o estilo visual, as vozes e os idiomas em minutos.
 - 🌍 **Crie uma mininovela e monetize no mundo todo.** 🎨 Crie → 🗣️ Adapte a cada idioma → 💰 Distribua. Produza por um décimo do custo com **MiniMax H3**, **HappyWan**, **MAGI-2** e **Nano Banana 3**. A partir de um único storyboard, gere versões dubladas em inglês, japonês, coreano e espanhol com sincronização labial e legendas SRT. Monetize ao mesmo tempo no **ReelShort, DramaBox, PineDrama, BUMP, Vigloo, Hongguo, TikTok e Instagram Reels**.
 - 💻 **Arquivos locais e tarefas paralelas sem limite de simultaneidade.** Trabalhe com pastas comuns no computador e com o aplicativo em Electron. **Use suas próprias chaves de API (BYOK) sem precisar fazer login** (`631+` modelos) ou entre com o **[OpenDesign Go](https://go.open-design.ai/?utm_source=github&utm_medium=referral&utm_campaign=opentv&utm_content=readme_pt_br)** para acessar modelos de linguagem de ponta e modelos multimodais em uma só conta.
@@ -233,7 +233,7 @@ O OpenTV inclui **mais de 210 modelos de vídeo prontos para remixar** (mininove
 
 | Critério | Estúdios SaaS de código fechado | OpenTV |
 | --- | --- | --- |
-| **Arquitetura dos agentes** | Assistente integrado de código fechado | **BYOA nativo + 50 ferramentas MCP sem interface gráfica** (GPT-6.3 Astra / Codex / Claude Code / DeepSeek DSH) |
+| **Arquitetura dos agentes** | Assistente integrado de código fechado | **BYOA nativo + 48 ferramentas MCP sem interface gráfica** (GPT-6.3 Astra / Codex / Claude Code / DeepSeek DSH) |
 | **Execução simultânea** | Filas na nuvem com uma tarefa por vez (`HTTP 429`) | **Agendamento local sem limite de tarefas** + BYOK para vários provedores + bloqueio otimista por SHA-256 |
 | **Modelos e custos** | Créditos próprios da plataforma (`~$15–$50+` por episódio) | **BYOK aberto** (mais de 631 modelos) + **OpenDesign Go** a preço de custo (**`~$1.50–$3.50` por episódio**) |
 | **Um plano para tudo** | Agentes e vídeo cobrados separadamente | **Sincronização com `cc-switch` no desktop** para usar o mesmo plano com agentes de programação e vídeo multimodal |
@@ -381,7 +381,7 @@ Crie o roteiro e o storyboard uma vez. Com o OpenTV, gere dublagens, sincroniza�
 | Área | Disponível hoje | Em desenvolvimento |
 | --- | --- | --- |
 | **Mais de 100 modelos virais** | 4 modelos incluídos + opção de salvar qualquer tela + `.opentv.zip` | **Os 100 principais modelos de mininovelas, quadrinhos em episódios e anúncios** (ReelShort / DramaBox / Hongguo) |
-| **Um plano para sincronizar os agentes** | Login do OpenDesign Go + `npm run setup` + 50 ferramentas MCP | **Sincronização de LLMs pelo `cc-switch` no desktop** com Codex / Claude / Antigravity / Hermes / OpenCode + **DSH / WorkBuddy / ChatGPT** |
+| **Um plano para sincronizar os agentes** | Login do OpenDesign Go + `npm run setup` + 48 ferramentas MCP | **Sincronização de LLMs pelo `cc-switch` no desktop** com Codex / Claude / Antigravity / Hermes / OpenCode + **DSH / WorkBuddy / ChatGPT** |
 | **VLM e pré-visualização de cena em 3D** | Nós de LLM dedicados a `text`, `script` e `director` | **Leitura de quadros e legendas automáticas com GPT-6.3 Astra** + renderização de cenários simplificados com **Blender via Computer Use ou 3D em Rust puro (`Sculta`)** para reduzir o custo mais dez vezes |
 | **Execução local em GPU a `$0/s`** | Gateway com dois modos (OpenDesign Go + BYOK) e aplicativo Electron | **MiniMax H3 / ComfyUI local com um clique no desktop** para geração local ilimitada a `$0/s` |
 | **Plugins e catálogo de Skills** | 3 Skills incluídas + recursos MCP | **Plugins para Feishu, Notion e romances on-line** (importe roteiros direto para a tela) + **loja de Skills** |
@@ -389,7 +389,7 @@ Crie o roteiro e o storyboard uma vez. Com o OpenTV, gere dublagens, sincroniza�
 
 <a id="technical-guide"></a>
 
-## 🛠️ Configuração sem interface gráfica e 50 ferramentas MCP
+## 🛠️ Configuração sem interface gráfica e 48 ferramentas MCP
 
 <a id="agent-setup"></a> <a id="choose-agent"></a>
 
@@ -450,14 +450,13 @@ Controle o OpenTV sem interface gráfica via Stdio gerenciado (`~/.opentv/run-mc
 }
 ```
 
-### 50 ferramentas MCP sem interface gráfica
+### 48 ferramentas MCP sem interface gráfica
 
 - **Mudança na API de fluxos de trabalho.** Para `opentv_run_workflow` e `POST /api/projects/:id/canvases/:cid/run`, envie uma lista `nodeIds` não vazia e sem itens repetidos ou especifique `all: true`. O serviço rejeita escopos ausentes, ambíguos ou vazios. Se o resultado de uma execução do agente for desconhecido, verifique a tarefa e o provedor antes de gerar novamente pelo Studio.
 - No Studio, selecione os nós para indicar o objeto do pedido. Para delimitar cada interação, escolha explicitamente o escopo de execução e a origem da mídia. Se o resultado for parcial em uma sessão do Studio, use a ferramenta indicada por `readMore.tool` com o ID da chamada e o deslocamento retornados. Clientes MCP independentes podem fixar a origem da mídia com `requiredProviderId` nas chamadas de execução.
 
 | Grupo | Ferramentas | Finalidade |
 | --- | --- | --- |
-| **Conta (2)** | `opentv_account_login`, `opentv_account_status` | Login no OpenDesign pelo navegador e status da chave de API |
 | **Adaptação (6)** | `opentv_analyze_reference`, `opentv_adapt_analyze`, `opentv_adapt_list_sources`, `opentv_adapt_get_source`, `opentv_adapt_draft_script`, `opentv_adapt_build_workflow` | Análise de referências, consulta de fontes, rascunho de roteiro e criação de um fluxo editável |
 | **Filme-jogo interativo (8)** | `opentv_interactive_list`, `opentv_interactive_get`, `opentv_interactive_create`, `opentv_interactive_import_canvas`, `opentv_interactive_save`, `opentv_interactive_validate`, `opentv_interactive_simulate`, `opentv_interactive_export` | Criação, validação, simulação e exportação de histórias interativas |
 | **Projetos e diagnóstico (7)** | `opentv_doctor`, `opentv_list_projects`, `opentv_create_project`, `opentv_open_project`, `opentv_open_preview`, `opentv_list_canvases`, `opentv_create_canvas` | Diagnóstico do FFmpeg e dos provedores, projetos, prévias e abas da tela |

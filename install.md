@@ -46,7 +46,7 @@ For hosted ChatGPT, follow [OpenAI’s connection guide](https://developers.open
 
 - Default transport is **`stdio`** (via `~/.opentv/run-mcp.mjs`), which stays stable across Studio/Desktop restarts and works even before Studio starts.
 - Long-running video generation and multi-shot workflows default to a **1200s (20 min)** MCP tool timeout on Codex (`tool_timeout_sec`) and Antigravity (`timeoutSeconds`) so renders are not cut off at 60s.
-- For managed Streamable HTTP, add `--transport http`. Desktop rotates its local address and session token on restart. For manual setup, select your client under Settings → MCP and copy the HTTP configuration into that client. The address alone cannot authenticate. Keep the configuration private and copy it again after restarting Desktop. To rebind a stale custom port, use Repair in the MCP panel.
+- For managed Streamable HTTP, add `--transport http`. Desktop rotates its local address and session token on restart. For manual setup, open Connect apps in Studio and copy the HTTP configuration into your client. The address alone cannot authenticate. Keep the configuration private and copy it again after restarting Desktop. To rebind a stale custom port, use Repair in the MCP panel.
 - To reconnect a voice service from versions 0.1.1–0.1.3, start it and open Settings → OpenSkydive → Check services. Verify the process on the displayed loopback port, allow only services you trust, then restart Desktop. You can revoke access in the same panel.
 - Pass `--dry-run` to preview changes without writing files, `--projects-dir /abs/path` to bind a custom workspace directory, or `--utm-source <channel>` (with optional `--utm-medium` / `--utm-campaign` / `--utm-content` / `--utm-term` / `--ref`) to record anonymous install-channel attribution when telemetry is enabled.
 
@@ -67,7 +67,7 @@ npm run mcp:check -- --transport both
 ## 4. First Agent verification
 
 After refreshing MCP in your host (or opening a new chat):
-1. Call `opentv_doctor` to verify local workspace, FFmpeg/FFprobe, and configured model providers. If needed, call `opentv_account_login`, open the link, and check `opentv_account_status`. See [MCP sign-in](docs/MCP.md).
+1. Call `opentv_doctor` to verify local workspace, FFmpeg/FFprobe, configured model providers, and account status. If signed out, configure an API key or sign in from Studio Settings → Model Providers. See [MCP account status](docs/MCP.md).
 2. Read `opentv://skills/director` before orchestrating multi-shot canvas workflows.
 3. Use `opentv_import_asset` to pull local media into `assets/` and attach to nodes in one step, `opentv_get_job`/`opentv_list_jobs` to track active runs, and `opentv_inspect_media` to verify final MP4 outputs with FFprobe.
 4. For concurrent canvas edits alongside the UI, read `canvasRevision` from `opentv_get_canvas` / `opentv_get_node` and pass `expectedRevision` on writes; re-read on `CANVAS_REVISION_CONFLICT`.

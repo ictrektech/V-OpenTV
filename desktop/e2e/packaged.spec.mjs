@@ -230,70 +230,19 @@ for (const port of ['49201', '41730']) {
   });
 }
 
-test('manual HTTP setup explains session lifetime and the persistent transport', async ({ desktop }) => {
-  const { page, origin, ui, stop, runtime } = await desktop.start();
-  await page.goto(origin + '/mcp-hub');
-  await ui('mcp-advanced-toggle').click();
-  await page.getByRole('tab', { name: /^HTTP/ }).click();
-  await expect(ui('mcp-session-note')).toContainText(/restart.*Stdio/);
-  // Hold the new session's response to check that the old bearer can't be copied.
-  const gate = Promise.withResolvers();
-  let requested = false;
-  await page.route('**/api/mcp/config', async route => {
-    requested = true;
-    await gate.promise;
-    await route.continue();
-  });
-  try {
-    process.kill(runtime.pid, 'SIGKILL');
-    await expect.poll(() => requested).toBe(true);
-    await expect(ui('mcp-setup-wizard')).toHaveCount(0);
-  } finally {
-    gate.resolve();
-  }
-  await expect(ui('mcp-session-note')).toContainText(/restart.*Stdio/);
-  await stop();
-});
-
-test('startup MCP failures identify the host and allow a sync retry with no connected clients', async ({ desktop }) => {
-  const home = desktop.env.OPENTV_HOME;
-  const configFile = path.join(desktop.home, 'cursor.json');
-  const desktopEndpoint = candidate ? 'candidate-test' : desktop.env.OPENTV_UPDATE_CHANNEL === 'test' ? 'candidate-prod' : 'stable';
-  desktop.env.OPENTV_AUTO_CONNECT_MCP = '0';
-  mkdirSync(home, { recursive: true });
-  writeFileSync(configFile, '{');
-  writeFileSync(path.join(home, 'install-state.json'), JSON.stringify({
-    managedBy: '@opentv/installer', hosts: { cursor: { transport: 'http', configFile, desktopEndpoint } },
-  }));
-  const { page, origin, ui, stop, runtime } = await desktop.start();
-  await page.goto(origin + '/mcp-hub');
-  await expect(ui('mcp-sync-failures')).toContainText('Cursor');
-  await page.route(/\/mcp\/sync$/, route => route.fulfill({ status: 500, json: { error: 'Retry unavailable' } }), { times: 1 });
-  await ui('mcp-sync-all-btn').click();
-  await expect(ui('mcp-sync-failures')).toContainText('Retry unavailable');
-  writeFileSync(configFile, JSON.stringify({ mcpServers: { opentv: { url: 'http://127.0.0.1:41730/mcp' } } }));
-  await ui('mcp-sync-all-btn').click();
-  await expect(ui('mcp-sync-failures')).toHaveCount(0);
-  const entry = JSON.parse(readFileSync(configFile, 'utf8')).mcpServers.opentv;
-  expect(entry.url).toBe(origin + '/mcp');
-  expect(entry.headers?.Authorization === 'Bearer ' + runtime.mcpToken).toBe(true);
-  await stop();
-});
-
-test('MCP settings copy authenticated HTTP configuration without rendering credentials', async ({ desktop }) => {
+test('MCP page copies authenticated HTTP configuration without rendering credentials', async ({ desktop }) => {
   const { page, origin, stop } = await desktop.start();
-  await page.goto(origin + '/settings/mcp');
-  const row = page.locator('.otv-sc-row').filter({ hasText: 'Streamable HTTP Endpoint' });
+  await page.goto(origin + '/mcp-hub');
+  await expect(page.getByTestId('mcp-hub-view')).toBeVisible();
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: async value => { window.copiedConfig = value; } } });
   });
-  await row.locator('button').click();
+  await page.getByTestId('mcp-copy-config-btn').click();
   expect(await page.evaluate(() => {
     if (!window.copiedConfig?.startsWith('{')) return false;
     const entry = JSON.parse(window.copiedConfig).mcpServers.opentv;
     return entry.url === location.origin + '/mcp' && /^Bearer [\w-]+$/.test(entry.headers?.Authorization);
   })).toBe(true);
-  await page.getByRole('tab', { name: /ChatGPT/ }).click();
   expect(await page.evaluate(() => !document.body.innerText.includes(
     JSON.parse(window.copiedConfig).mcpServers.opentv.headers.Authorization.slice(7)))).toBe(true);
   await stop();

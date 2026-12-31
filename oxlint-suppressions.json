@@ -3245,17 +3245,6 @@
       "count": 1
     }
   },
-  "web/src/components/home/McpView.tsx": {
-    "od/no-cjk-literal": {
-      "count": 160
-    },
-    "od/no-locale-branch": {
-      "count": 71
-    },
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    }
-  },
   "web/src/components/home/PluginsView.tsx": {
     "od/no-cjk-literal": {
       "count": 22
@@ -3528,9 +3517,6 @@
     }
   },
   "web/src/components/settings/SettingsCenter.tsx": {
-    "no-unused-vars": {
-      "count": 2
-    },
     "od/no-cjk-literal": {
       "count": 180
     },

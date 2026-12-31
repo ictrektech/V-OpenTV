@@ -81,7 +81,7 @@ test('desktop binds separate REST and MCP credentials to each launch and support
     const cli = await CliClient.connect({ env });
     assert.equal(cli.mode, 'http');
     assert.equal((await cli.getAccountDetails()).signedIn, false);
-    await cli.callTool('opentv_account_status');
+    await cli.callTool('opentv_doctor');
     const opened = await openStudioCanvas(cli, { env, projectId: 'test-project', openBrowser: false });
     assert.equal(opened.mode, 'desktop-focus');
     assert.equal(opened.studioUrl, 'opendesign-tv://open?project=test-project');
@@ -126,7 +126,7 @@ test('desktop binds separate REST and MCP credentials to each launch and support
       const client = await CliClient.connect();
       if (client.mode !== 'http') throw new Error('CLI discovery used the proxy');
       await client.getAccountDetails();
-      await client.callTool('opentv_account_status');
+      await client.callTool('opentv_doctor');
       const session = runtimeSession(client.runtime);
       if (!(await checkHttpMcpEndpoint(session.endpoint, { session })).ok) throw new Error('MCP probe used the proxy');
       await client.close();
@@ -299,7 +299,7 @@ test('CLI checks the published instance at discovery and before sending credenti
   assert.equal(await detectLiveRuntime({ env }), null);
   assert.equal(await detectLiveRuntime({ env, serverUrl: origin }), null);
   await assert.rejects(cli.getAccountDetails(), /instance/i);
-  await assert.rejects(cli.callTool('opentv_account_status'), /instance/i);
+  await assert.rejects(cli.callTool('opentv_doctor'), /instance/i);
   assert.deepEqual(unexpected, []);
 });
 
@@ -312,6 +312,12 @@ test('a web listener respects the configured preview URL while DSH stays on the 
 });
 
 test('HTTP MCP diagnostics use a bracketed IPv6 listener even without runtime publication', async t => {
+  const ipv6 = await new Promise<boolean>(resolve => {
+    const probe = createServer();
+    probe.once('error', () => resolve(false));
+    probe.listen(0, '::1', () => probe.close(() => resolve(true)));
+  });
+  if (!ipv6) return t.skip('IPv6 loopback is not available');
   const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
   const { StreamableHTTPClientTransport } = await import('@modelcontextprotocol/sdk/client/streamableHttp.js');
   const dir = await mkdtemp(path.join(tmpdir(), 'studio ipv6 '));

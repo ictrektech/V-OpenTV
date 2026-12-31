@@ -12,11 +12,11 @@ import { useAppStore } from '../../store/useAppStore';
 import { mcpConfigPreview } from '../../utils/mcpConfigPreview';
 import { McpClientAvatar } from '../common/BrandIcons';
 import { useScopedTimeout } from '../common/useScopedTimeout';
+import { LazyStyle } from '../common/LazyStyle';
+import settingsCss from '@/components/settings/settingsStyles';
 
 export function SettingsMcpSection() {
   const t = useI18n();
-  const locale = useAppStore((s) => s.locale);
-  const isZh = locale === 'zh-CN';
   const mcpConfig = useAppStore((s) => s.mcpConfig);
   const refreshMcpConfig = useAppStore((s) => s.refreshMcpConfig);
   const pushToast = useAppStore((s) => s.pushToast);
@@ -34,7 +34,7 @@ export function SettingsMcpSection() {
       return;
     }
     setCopiedId(id);
-    pushToast(isZh ? '已复制到剪贴板' : 'Copied to clipboard', 'success');
+    pushToast(t.plugins.copiedToast, 'success');
     schedule(() => setCopiedId((prev) => (prev === id ? null : prev)), 1800);
   };
 
@@ -100,18 +100,20 @@ export function SettingsMcpSection() {
   const desktopPayload = selectedClient ? buildDesktopPayload(selectedClient.configText) : '';
 
   return (
-    <div className="otv-sc-page">
-      <div className="otv-sc-page-inner">
-        <div className="otv-sc-page-header">
-          <h1 className="otv-sc-page-title">
-            {isZh ? 'MCP · 连接 Agent' : 'MCP · Connect Agent'}
+    <div className="otv-mcp-connect-page" data-testid="mcp-hub-view" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--od-space-18)' }}>
+      {settingsCss && <LazyStyle id="settings-center" css={settingsCss} />}
+      <div className="otv-page-header">
+        <div>
+          <h1 className="otv-page-title">
+            {t.plugins.mcpConnectTitle}
           </h1>
-          <p className="otv-sc-page-desc">
-            {isZh
-              ? `将 ${BRAND.displayName} 的 ${mcpToolCount == null ? '' : `${mcpToolCount} 个 `}Headless 项目、画布、资源与导出工具暴露给外部 Codex、Claude Code、Antigravity、Cursor、WorkBuddy 或 DeepSeek。`
-              : `Connect Codex, Claude Code, Antigravity, Cursor, WorkBuddy, or DeepSeek to ${BRAND.displayName}’s ${mcpToolCount == null ? '' : `${mcpToolCount} `}Headless MCP tools.`}
+          <p className="otv-page-subtitle">
+            {t.plugins.mcpConnectDesc
+              .replace('{brand}', BRAND.displayName)
+              .replace('{tools}', mcpToolCount == null ? '' : t.plugins.mcpToolCountLabel.replace('{count}', String(mcpToolCount)))}
           </p>
         </div>
+      </div>
 
         <div className="otv-sc-card">
           <div className="otv-sc-card-head">
@@ -138,7 +140,7 @@ export function SettingsMcpSection() {
                 className="otv-od-tabs-wrap"
                 style={{ alignSelf: 'flex-start' }}
               >
-                <TabsList aria-label={isZh ? 'MCP 客户端' : 'MCP clients'}>
+                <TabsList aria-label={t.plugins.mcpClientsAria}>
                   {clients.map((c) => (
                     <TabsTrigger key={c.id} value={c.id}>
                       <McpClientAvatar clientId={c.id} hostId={c.hostId} size="xs" />
@@ -164,6 +166,7 @@ export function SettingsMcpSection() {
                   type="button"
                   variant="secondary"
                   size="sm"
+                  data-testid="mcp-copy-config-btn"
                   icon={copiedId === selectedClient.id ? <RiCheckLine size={13} aria-hidden="true" /> : <RiFileCopyLine size={13} aria-hidden="true" />}
                   onClick={() => void copyText(selectedClient.configText, selectedClient.id)}
                 >
@@ -276,7 +279,7 @@ export function SettingsMcpSection() {
                 </div>
               )}
             </div>
-            <Button type="button" variant="secondary" size="sm" icon={copiedId === 'stdio' ? <RiCheckLine size={13} aria-hidden="true" /> : <RiFileCopyLine size={13} aria-hidden="true" />} onClick={() => void copyText(mcpConfig?.vosMode ? (mcpConfig.internalEndpoint ?? '') : (mcpConfig?.stdioCommand ?? 'npm run mcp'), 'stdio')}><span>{isZh ? '复制' : 'Copy'}</span></Button>
+            <Button type="button" variant="secondary" size="sm" icon={copiedId === 'stdio' ? <RiCheckLine size={13} aria-hidden="true" /> : <RiFileCopyLine size={13} aria-hidden="true" />} onClick={() => void copyText(mcpConfig?.vosMode ? (mcpConfig.internalEndpoint ?? '') : (mcpConfig?.stdioCommand ?? 'npm run mcp'), 'stdio')}><span>{t.app.copy}</span></Button>
           </div>
         </div>
 
@@ -289,10 +292,10 @@ export function SettingsMcpSection() {
               >
                 <div className="otv-sc-row-info">
                   <div className="otv-sc-row-label">
-                    {isZh ? `可用 MCP 工具（${mcpConfig.tools.length}）` : `Available MCP tools (${mcpConfig.tools.length})`}
+                    {t.plugins.availableTools.replace('{count}', String(mcpConfig.tools.length))}
                   </div>
                   <div className="otv-sc-row-desc">
-                    {isZh ? '展开查看画布读写、节点连线、多模态生成与 FFmpeg 合成工具清单' : 'Expand to inspect all canvas, workflow, multimodal, and FFmpeg tools.'}
+                    {t.plugins.availableToolsDesc}
                   </div>
                 </div>
                 <Badge count={mcpConfig.tools.length} variant="neutral" size="sm" />
@@ -310,7 +313,6 @@ export function SettingsMcpSection() {
             </details>
           </div>
         )}
-      </div>
     </div>
   );
 }

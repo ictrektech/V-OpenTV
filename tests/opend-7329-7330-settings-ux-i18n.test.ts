@@ -292,7 +292,7 @@ describe('OPEND-7329 & OPEND-7330: Settings nav empty state & Local H3 i18n', ()
     }
 
     // Unknown locale falls back cleanly to en-US
-    assert.equal(getLocalH3SystemRequirementsCopy('fr-FR').title, 'System Requirements');
+    assert.equal(getLocalH3SystemRequirementsCopy('xx-XX').title, 'System Requirements');
     assert.equal(getLocalH3SystemRequirementsCopy(undefined).title, 'System Requirements');
   });
 

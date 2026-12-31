@@ -1,6 +1,5 @@
 import { LibrarySettings } from './LibrarySettings';
 import { LoginButton } from '../common/LoginButton';
-import { SettingsMcpSection } from './SettingsMcpSection';
 import { BRAND } from '@shared/brand';
 import { TelemetrySettings } from './TelemetrySettings';
 import { UpdateStatusLine } from '../updates/UpdateStatusLine';
@@ -22,10 +21,8 @@ import RiLogoutBoxRLine from 'open-design-ui/icons/logout-box-r-line';
 import RiRefreshLine from 'open-design-ui/icons/refresh-line';
 import { Alert } from 'open-design-ui/alert';
 import { Avatar } from 'open-design-ui/avatar';
-import { Badge } from 'open-design-ui/badge';
-import { Button, buttonClasses, buttonSizes } from 'open-design-ui/button';
+import { Button } from 'open-design-ui/button';
 import { DarkMode } from 'open-design-ui/dark-mode';
-import { Tabs, TabsList, TabsTrigger } from 'open-design-ui/tabs';
 import { isModelAvailable } from '@shared/model-capabilities';
 import type { AspectRatio, ModelModality } from '@shared/types';
 import { api } from '../../api/client';
@@ -879,8 +876,6 @@ export function SettingsCenter() {
         </div>
       );
     }
-
-    if (section === 'mcp') return <SettingsMcpSection />;
 
     if (section === 'general') {
       return (

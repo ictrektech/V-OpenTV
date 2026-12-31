@@ -144,7 +144,6 @@ export type SettingsSection =
   | 'openskydive'
   | 'defaults'
   | 'local'
-  | 'mcp'
   | 'general'
   | 'appearance'
   | 'privacy'
@@ -176,9 +175,6 @@ export function normalizeSettingsSection(section?: string): SettingsSection {
     case 'local':
     case 'agents':
       return 'local';
-    case 'mcp':
-    case 'plugins':
-      return 'mcp';
     case 'general':
     case 'canvas':
     case 'notifications':
@@ -4042,8 +4038,6 @@ function createAppStore(
     }
     if (nextSection === 'usage') {
       void get().refreshUsageAnalytics();
-    } else if (nextSection === 'mcp') {
-      void get().refreshMcpConfig();
     } else if (nextSection === 'local') {
       void get().refreshAgents();
     }
@@ -4061,8 +4055,6 @@ function createAppStore(
     }
     if (section === 'usage') {
       void get().refreshUsageAnalytics();
-    } else if (section === 'mcp') {
-      void get().refreshMcpConfig();
     } else if (section === 'local') {
       void get().refreshAgents();
     }
