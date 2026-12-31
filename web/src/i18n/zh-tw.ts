@@ -248,6 +248,7 @@ export const zhTw = {
       "openrouter-reference": "全能參考 · bytedance/seedance-2.0",
       "openai-videos": "生成影片",
       "agnes-video": "用 Agnes 生成影片",
+      "minimax-video": "用 MiniMax 生成影片",
       "openai-speech": "朗讀文本",
       "elevenlabs-music": "生成音樂",
       "elevenlabs-sfx": "生成音效",

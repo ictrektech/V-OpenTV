@@ -341,6 +341,15 @@ export async function generateCompatibleVideo(opts: Options & { providerId: stri
     const { generateAgnesVideo } = await import('./agnes-video.ts');
     return generateAgnesVideo(request, tasks);
   }
+  if (protocol === 'minimax-video') {
+    const mode = opts.mode ? canonicalizeVideoMode(opts.mode) : opts.lastImage ? 'first-last-frame' :
+      opts.image ? 'image-to-video' : opts.referenceImages?.length ? 'reference-to-video' : 'text-to-video';
+    if (!mode || !model.supportedModes?.includes(mode)) {
+      throw new Error('MiniMax model does not support these video inputs.');
+    }
+    const { generateMiniMaxVideo } = await import('./minimax-video.ts');
+    return generateMiniMaxVideo(request, tasks);
+  }
   return submitOpenAIVideo(request, tasks);
 }
 
@@ -469,6 +478,10 @@ export async function recoverCompatibleVideo(
   if (compatible.protocol === 'agnes-video') {
     const { lookupAgnesVideo } = await import('./agnes-video.ts');
     return lookupAgnesVideo(opts, taskId, ffmpeg);
+  }
+  if (compatible.protocol === 'minimax-video') {
+    const { lookupMiniMaxVideo } = await import('./minimax-video.ts');
+    return lookupMiniMaxVideo(opts, taskId, ffmpeg);
   }
   return lookupOpenAIVideo(opts, taskId, ffmpeg, take.mode === 'video-to-video', order.status === 'succeeded' ? { status: 'completed' } : undefined);
 }

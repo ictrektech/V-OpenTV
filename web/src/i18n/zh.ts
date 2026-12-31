@@ -117,7 +117,7 @@ export const zh = {
       'openai-images-edit': '编辑图片（表单上传）', 'openai-images-edit-json': '编辑图片（JSON）',
       'runway-video-upscale': '按目标分辨率放大视频', 'openrouter-video-upscale': '按倍率放大视频',
       'runway-reference': '全能参考 · seedance2', 'openrouter-reference': '全能参考 · bytedance/seedance-2.0',
-      'openai-videos': '生成视频', 'agnes-video': '用 Agnes 生成视频',
+      'openai-videos': '生成视频', 'agnes-video': '用 Agnes 生成视频', 'minimax-video': '用 MiniMax 生成视频',
       'openai-speech': '朗读文本', 'elevenlabs-music': '生成音乐',
       'elevenlabs-sfx': '生成音效', 'openai-transcription': '语音转文字',
     },

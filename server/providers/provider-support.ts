@@ -30,7 +30,7 @@ export function pinnedCompatibleVideo(provider: ProviderConfig | undefined, id: 
   const listed = models.find(m => m.providerId === provider.id && m.id === id);
   if (listed) return listed.modality === 'video' && listed.available !== false ? listed : undefined;
   const protocol = compatibleVideoProtocol(provider.id, provider.baseUrl, id);
-  if (protocol !== 'agnes-video' && protocol !== 'ark-video') return;
+  if (protocol !== 'agnes-video' && protocol !== 'ark-video' && protocol !== 'minimax-video') return;
   const channel = { providerId: provider.id, baseUrl: provider.baseUrl, customModels: provider.customModels };
   return compatibleCatalog(channel, new Map([[id, {}]])).find(m => m.id === id && m.modality === 'video' && m.available !== false);
 }

@@ -117,7 +117,7 @@ export const en = {
       'openai-images-edit': 'Edit images (multipart upload)', 'openai-images-edit-json': 'Edit images (JSON)',
       'runway-video-upscale': 'Upscale video to a target resolution', 'openrouter-video-upscale': 'Upscale video by a scale factor',
       'runway-reference': 'References · seedance2', 'openrouter-reference': 'References · bytedance/seedance-2.0',
-      'openai-videos': 'Generate video', 'agnes-video': 'Generate video with Agnes',
+      'openai-videos': 'Generate video', 'agnes-video': 'Generate video with Agnes', 'minimax-video': 'Generate video with MiniMax',
       'openai-speech': 'Read text aloud', 'elevenlabs-music': 'Music generation',
       'elevenlabs-sfx': 'Generate sound effects', 'openai-transcription': 'Speech to text',
     },

@@ -16,7 +16,7 @@ import { resolveMediaBinaries, validateMp4Buffer } from '../media/ffmpeg.ts';
 import { validateProviderMediaInput } from '../media/validate-media.ts';
 import { readErrorBody } from './error-body.ts';
 import { compatibleApiBase } from '../../shared/video-references.ts';
-import { arkVideoModes, isArkProvider, isRunwayEndpoint } from '../../shared/compatible-provider.ts';
+import { arkVideoModes, isArkProvider, isMiniMaxProvider, isRunwayEndpoint, MINIMAX_VIDEO_MODEL_IDS, minimaxVideoFeatures } from '../../shared/compatible-provider.ts';
 import { readCompatibleCatalog } from '../../shared/compatible-capabilities.ts';
 import { customGptSize } from '../../shared/image-ratios.ts';
 import { sendSizedImage } from './compatible-image-size.ts';
@@ -259,7 +259,24 @@ export async function listCompatibleModels(opts: CatalogRequest & {
     return resolveModels(opts, new Map());
   }
   // Register the shared request synchronously so probes, invalidation and cancellation see it.
-  const rows = await cachedCatalog(opts, readCompatibleCatalog, opts.onCatalogFailure);
+  const rows = new Map(await cachedCatalog(opts, readCompatibleCatalog, opts.onCatalogFailure));
+  if (isMiniMaxProvider(opts.providerId, opts.baseUrl)) {
+    for (const id of MINIMAX_VIDEO_MODEL_IDS) {
+      const features = minimaxVideoFeatures(opts.providerId, opts.baseUrl, id);
+      if (!features) continue;
+      rows.set(id, {
+        modality: 'video',
+        protocol: 'minimax-video',
+        supportedModes: features.supportedModes,
+        supportsFirstFrame: features.supportedModes.includes('image-to-video'),
+        supportsFirstLastFrame: features.supportedModes.includes('first-last-frame'),
+        supportsReferenceImages: features.supportedModes.includes('reference-to-video'),
+        audioControl: features.audioControl,
+        supportsAudioOutput: features.audioControl !== 'unsupported',
+        maxInputImages: features.capabilities.maxInputImages,
+      });
+    }
+  }
   const { discoverVideoModels, readVideoCatalog, resolveModels } = await import('./video-upscale-catalog.ts');
   return resolveModels(opts, await discoverVideoModels(opts, rows, baseUrl =>
     cachedCatalog({ ...opts, baseUrl, videoCatalog: true }, readVideoCatalog)));

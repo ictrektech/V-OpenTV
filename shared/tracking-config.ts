@@ -222,6 +222,7 @@ const KNOWN_PROVIDER_IDS = /* @__PURE__ */ new Set([
   'openai',
   'gemini',
   'deepseek',
+  'minimax',
   'comfyui',
   'local-agent',
   'local-minimax-h3',

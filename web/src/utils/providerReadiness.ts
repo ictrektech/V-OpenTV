@@ -90,7 +90,7 @@ function isCompatibleVideoReady(
   if (!nodeModel) return false;
   const bare = nodeModel.startsWith(provider.id + '/') ? nodeModel.slice(provider.id.length + 1) : nodeModel;
   const protocol = compatibleVideoProtocol(provider.id, baseUrl, bare);
-  return protocol === 'ark-video' || protocol === 'agnes-video';
+  return protocol === 'ark-video' || protocol === 'agnes-video' || protocol === 'minimax-video';
 }
 
 function providerCoversNodeType(

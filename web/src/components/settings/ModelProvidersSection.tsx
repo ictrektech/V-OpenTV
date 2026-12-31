@@ -450,7 +450,7 @@ export function ModelProvidersSection() {
   const emptyMessage = !visibleModels.length && emptyModels();
 
   const isBuiltinProvider = ({ id, kind }: ProviderConfig) => kind === 'runway' ||
-    ['opendesign-account', 'atlascloud', 'fal', 'wavespeed', 'imagineart', 'openrouter', 'new-api', 'openai', 'gemini', 'deepseek', 'comfyui', 'local-minimax-h3'].includes(id);
+    ['opendesign-account', 'atlascloud', 'fal', 'wavespeed', 'imagineart', 'openrouter', 'new-api', 'openai', 'gemini', 'deepseek', 'minimax', 'comfyui', 'local-minimax-h3'].includes(id);
 
   return (
     <div className="otv-sc-split otv-sc-providers" data-testid="settings-providers-panel">

@@ -26,6 +26,7 @@ export function resolveProviderDisplayName(
   if (providerId === 'openrouter') return 'OpenRouter';
   if (providerId === 'gemini') return 'Gemini';
   if (providerId === 'deepseek') return 'DeepSeek';
+  if (providerId === 'minimax') return 'MiniMax';
   if (providerId === 'new-api') return 'New API';
   return providerId;
 }

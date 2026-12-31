@@ -13,7 +13,7 @@ import { SelectDropdown } from '../common/SelectDropdown';
 const protocols = {
   text: ['chat-completions'],
   image: ['images', 'openai-images-edit', 'openai-images-edit-json'],
-  video: ['openai-videos', 'agnes-video', 'runway-video-upscale', 'openrouter-video-upscale', 'sync-lipsync', 'runway-reference', 'openrouter-reference'],
+  video: ['openai-videos', 'agnes-video', 'minimax-video', 'runway-video-upscale', 'openrouter-video-upscale', 'sync-lipsync', 'runway-reference', 'openrouter-reference'],
   audio: ['openai-speech', 'elevenlabs-music', 'elevenlabs-sfx', 'openai-transcription'],
 } as const satisfies Record<ModelModality, readonly CompatibleProtocol[]>;
 

@@ -176,6 +176,7 @@ function matchesRequest(model: ModelDescriptor, provider: ProviderConfig, reques
     if ((protocol === 'openai-videos' || protocol === 'runway-video') && (data.seed !== undefined || data.negativePrompt)) return false;
     if (protocol === 'runway-video' && (unsupportedRunwayRatio(model, data.aspectRatio) || (data.prompt?.length ?? 0) > 1000)) return false;
     if (protocol === 'agnes-video' && (data.negativePrompt || (data.seed !== undefined && !Number.isSafeInteger(data.seed)))) return false;
+    if (protocol === 'minimax-video' && (data.negativePrompt || data.seed !== undefined)) return false;
     if (data.generateAudio && !model.supportsAudioOutput) return false;
     if (data.generateAudio === false && model.compatible?.audioControl === 'always-on') return false;
     if (data.durationSec && !getAllowedDurations(model).includes(data.durationSec)) return false;

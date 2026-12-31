@@ -541,6 +541,7 @@ function buildDefaultProviders(): ProviderConfig[] {
   const openAiKey = process.env.OPENAI_API_KEY?.trim() || '';
   const geminiKey = process.env.GEMINI_API_KEY?.trim() || '';
   const deepSeekKey = process.env.DEEPSEEK_API_KEY?.trim() || '';
+  const minimaxKey = process.env.MINIMAX_API_KEY?.trim() || '';
   const compatUrl = process.env.OPENAI_COMPATIBLE_BASE_URL?.trim() || '';
   const compatKey = process.env.OPENAI_COMPATIBLE_API_KEY?.trim() || '';
 
@@ -629,6 +630,16 @@ function buildDefaultProviders(): ProviderConfig[] {
       baseUrl: 'https://api.deepseek.com/v1',
       ...(deepSeekKey ? { apiKey: deepSeekKey } : {}),
       notes: 'DeepSeek Chat & Reasoner for low-cost scriptwriting and storyboarding.',
+      updatedAt: now,
+    },
+    {
+      id: 'minimax',
+      kind: 'openai-compatible',
+      name: 'MiniMax',
+      enabled: Boolean(minimaxKey),
+      baseUrl: 'https://api.minimaxi.com/v1',
+      ...(minimaxKey ? { apiKey: minimaxKey } : {}),
+      notes: 'MiniMax M2.1 / Text / Vision models via OpenAI-compatible endpoint.',
       updatedAt: now,
     },
     {

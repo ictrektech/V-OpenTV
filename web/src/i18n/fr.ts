@@ -246,6 +246,7 @@ export const fr = {
       "openrouter-reference": "Références · bytedance/seedance-2.0",
       "openai-videos": "Générer une vidéo",
       "agnes-video": "Générer une vidéo avec Agnes",
+      "minimax-video": "Générer une vidéo avec MiniMax",
       "openai-speech": "Lire un texte à voix haute",
       "elevenlabs-music": "Génération de musique",
       "elevenlabs-sfx": "Générer des effets sonores",

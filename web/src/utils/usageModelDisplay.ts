@@ -49,6 +49,7 @@ const KNOWN_PROVIDER_PREFIXES = new Set([
   'openai',
   'gemini',
   'deepseek',
+  'minimax',
   'comfyui',
 ]);
 

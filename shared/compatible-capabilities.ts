@@ -2,7 +2,7 @@ import { isSyncHost } from './sync-lipsync.ts';
 import { videoUpscaleCapabilities, videoUpscaleProtocol } from './video-upscale.ts';
 import { referenceProtocol } from './video-references.ts';
 import { arkImageFeatures, relaySizeProfile, standardImageFeatures } from './ark-image.ts';
-import { agnesVideoFeatures, arkVideoModes, compatibleVideoProtocol, isArkProvider, isManualCompatibleModel, permitsOpenAIVideo, runwayFrameCapabilities } from './compatible-provider.ts';
+import { agnesVideoFeatures, arkVideoModes, compatibleVideoProtocol, isArkProvider, isManualCompatibleModel, minimaxVideoFeatures, permitsOpenAIVideo, runwayFrameCapabilities } from './compatible-provider.ts';
 import { canonicalizeImageMode, canonicalizeVideoMode } from './model-capabilities.ts';
 import { customGptSize, relaySizeCapabilities } from './image-ratios.ts';
 import { compatibleProtocols } from './model-types.ts';
@@ -54,6 +54,7 @@ function audioControl(...values: unknown[]): VideoAudioCapability | undefined {
 
 function resolveAudioControl(id: string, { protocol, declared }: CompatibleModelInfo): VideoAudioCapability {
   if (protocol === 'runway-video' || protocol === 'sync-lipsync' || declared.supportsAudioOutput === false) return 'unsupported';
+  if (protocol === 'minimax-video') return declared.audioControl ?? 'unsupported';
   if (protocol === 'ark-video') {
     const family = id.replace(/^(?:doubao|dreamina)-/i, '');
     if (/^seedance[-.]1[-.]0(?:-|$)/i.test(family)) return 'unsupported';
@@ -362,6 +363,24 @@ function resolveModel(
       maxInputImages: model.supportsReferenceImages ? max : model.supportsFirstLastFrame ? 2
         : model.supportedModes.includes('image-to-video') ? 1 : 0,
     };
+  } else if (modality === 'video' && video === 'minimax-video') {
+    const features = minimaxVideoFeatures(providerId, baseUrl, id);
+    if (features) {
+      info.protocol = 'minimax-video';
+      const modes = features.supportedModes.filter(mode => !requested?.length || requested.some(value => canonicalizeVideoMode(value) === mode));
+      model.supportedModes = modes;
+      model.supportsFirstLastFrame = modes.includes('first-last-frame');
+      model.supportsReferenceImages = modes.includes('reference-to-video');
+      model.capabilities = {
+        ...model.capabilities,
+        ...features.capabilities,
+        supportsFirstFrame: modes.includes('image-to-video'),
+        maxInputImages: modes.includes('reference-to-video') ? features.capabilities.maxInputImages ?? 9
+          : modes.includes('first-last-frame') ? 2 : modes.includes('image-to-video') ? 1 : 0,
+      };
+      declared.audioControl = features.audioControl;
+      info.audioControl = features.audioControl;
+    }
   } else if (modality === 'video') {
     const categories = manual?.categories?.map(canonicalizeVideoMode).filter(Boolean);
     const modes = requested?.map(canonicalizeVideoMode) ?? (categories?.length ? categories : undefined);

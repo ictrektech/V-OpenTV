@@ -3,7 +3,7 @@ import { isSyncHost, syncEndpoint } from './sync-lipsync.ts';
 import { agnesApiBase, compatibleApiBase, referenceBase, referenceProtocol } from './video-references.ts';
 import type { CompatibleProtocol, ModelDescriptor, ModelModality, ProviderConfig } from './types.ts';
 
-export const KEY_REQUIRED_PRESETS = new Set(['openrouter', 'openai', 'gemini', 'deepseek', 'new-api', 'volcengine-ark']);
+export const KEY_REQUIRED_PRESETS = new Set(['openrouter', 'openai', 'gemini', 'deepseek', 'minimax', 'new-api', 'volcengine-ark']);
 
 // Older hand-written entries predate compatible metadata. All other stored
 // descriptors are snapshots unless the user explicitly declared them.
@@ -26,7 +26,7 @@ export function isArkProvider(providerId: string, baseUrl: string): boolean {
 }
 
 export function requiresCompatibleKey(id: string, baseUrl = ''): boolean {
-  return KEY_REQUIRED_PRESETS.has(id) || isArkProvider(id, baseUrl) || isAgnesEndpoint(baseUrl) || isRunwayEndpoint(baseUrl) || isSyncHost(baseUrl);
+  return KEY_REQUIRED_PRESETS.has(id) || isArkProvider(id, baseUrl) || isAgnesEndpoint(baseUrl) || isMiniMaxEndpoint(baseUrl) || isRunwayEndpoint(baseUrl) || isSyncHost(baseUrl);
 }
 
 export function isRunwayEndpoint(baseUrl: string) {
@@ -116,7 +116,99 @@ export function compatibleVideoProtocol(providerId: string, baseUrl: string, mod
     return isArkVideoModel(providerId, baseUrl, model) && !isAgnesEndpoint(baseUrl) ? 'ark-video' : 'unsupported';
   }
   if (isAgnesEndpoint(baseUrl)) return agnesVideoFeatures(baseUrl, model) ? 'agnes-video' : 'unsupported';
+  if (isMiniMaxProvider(providerId, baseUrl)) {
+    const features = minimaxVideoFeatures(providerId, baseUrl, model);
+    if (declared) return declared === 'minimax-video' && features ? 'minimax-video' : 'unsupported';
+    return features ? 'minimax-video' : 'unsupported';
+  }
   return 'openai-videos';
+}
+
+export interface MiniMaxVideoFeatures {
+  api: 'v1' | 'v2';
+  supportedModes: string[];
+  capabilities: {
+    aspectRatios: string[];
+    resolutions: string[];
+    durations: number[];
+    defaultDuration: number;
+    defaultResolution: string;
+    maxInputImages?: number;
+  };
+  audioControl: 'toggle' | 'unsupported';
+}
+
+export const MINIMAX_VIDEO_MODEL_IDS = [
+  'MiniMax-Hailuo-2.3',
+  'MiniMax-Hailuo-2.3-Fast',
+  'MiniMax-Hailuo-02',
+  'MiniMax-H3',
+  'MiniMax-H3-Highspeed',
+  'MiniMax-H3-Lite',
+  'T2V-01-Director',
+  'T2V-01',
+  'I2V-01-Director',
+  'I2V-01-live',
+  'I2V-01',
+] as const;
+
+export function isMiniMaxEndpoint(baseUrl: string): boolean {
+  const url = URL.parse(compatibleApiBase(baseUrl));
+  if (!url || !['http:', 'https:'].includes(url.protocol) || url.username || url.password) return false;
+  return /(?:^|\.)minimax(?:i)?\.(?:ac\.cn|com|cn|io|chat)$/i.test(url.hostname);
+}
+
+export function isMiniMaxProvider(providerId: string, baseUrl: string): boolean {
+  return providerId.trim().toLowerCase() === 'minimax' || isMiniMaxEndpoint(baseUrl);
+}
+
+export function minimaxVideoApi(model: string): 'v1' | 'v2' | undefined {
+  const id = model.trim();
+  if (!id) return undefined;
+  if (/^MiniMax-H3(?:[-.]|$)/i.test(id)) return 'v2';
+  if (/^(?:MiniMax-)?Hailuo(?:[-.]|$)/i.test(id)) return 'v1';
+  if (/^(?:I2V|T2V|S2V)-01(?:[-.]|$)/i.test(id) || /^video-01(?:[-.]|$)/i.test(id)) return 'v1';
+  return undefined;
+}
+
+export function minimaxVideoFeatures(providerId: string, baseUrl: string, model: string): MiniMaxVideoFeatures | undefined {
+  if (!isMiniMaxProvider(providerId, baseUrl)) return;
+  const id = model.trim();
+  const api = minimaxVideoApi(id);
+  if (!api) return;
+  if (api === 'v2') {
+    return {
+      api,
+      supportedModes: ['text-to-video', 'image-to-video', 'first-last-frame', 'reference-to-video'],
+      capabilities: {
+        aspectRatios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9', 'adaptive'],
+        resolutions: ['768p', '2k'],
+        durations: Array.from({ length: 12 }, (_, index) => index + 4),
+        defaultDuration: 5,
+        defaultResolution: '768p',
+        maxInputImages: 9,
+      },
+      audioControl: 'toggle',
+    };
+  }
+  const legacy = /^(?:I2V|T2V|S2V)-01|^video-01/i.test(id);
+  const fast = /-Fast$/i.test(id);
+  const hailuo02 = /^MiniMax-Hailuo-02$/i.test(id);
+  const modes = legacy
+    ? (/^T2V-01/i.test(id) ? ['text-to-video'] : ['image-to-video'])
+    : fast ? ['image-to-video'] : ['text-to-video', 'image-to-video', 'first-last-frame'];
+  return {
+    api: 'v1',
+    supportedModes: modes,
+    capabilities: {
+      aspectRatios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'],
+      resolutions: legacy ? ['720p'] : hailuo02 ? ['512p', '768p', '1080p'] : ['768p', '1080p'],
+      durations: legacy ? [6] : [6, 10],
+      defaultDuration: 6,
+      defaultResolution: legacy ? '720p' : '768p',
+    },
+    audioControl: 'unsupported',
+  };
 }
 
 export function isArkMediaModel(type: string, model: string): boolean {

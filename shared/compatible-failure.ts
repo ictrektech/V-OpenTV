@@ -41,9 +41,9 @@ function bareId(providerId: string, modelId: string) {
 
 function nativeVideo(provider: ProviderConfig, id: string, entry?: ModelDescriptor) {
   const protocol = entry?.compatible?.protocol;
-  const resolved = entry && (protocol === 'ark-video' || protocol === 'agnes-video') ? entry.id : id;
+  const resolved = entry && (protocol === 'ark-video' || protocol === 'agnes-video' || protocol === 'minimax-video') ? entry.id : id;
   const sender = compatibleVideoProtocol(provider.id, provider.baseUrl ?? '', resolved);
-  return sender === 'ark-video' || sender === 'agnes-video';
+  return sender === 'ark-video' || sender === 'agnes-video' || sender === 'minimax-video';
 }
 
 export function compatibleFailure(input: {
