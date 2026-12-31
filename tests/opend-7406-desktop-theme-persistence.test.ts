@@ -1111,8 +1111,9 @@ describe('OPEND-7406: cross-port UI preference persistence & legacy migration', 
 
         // Both the initial preference and subsequent changes reach the desktop preload.
         await page.click('[data-testid="sidebar-user-btn"]');
-        await page.waitForSelector('[data-testid="locale-zh-btn"]', { visible: true });
-        await page.click('[data-testid="locale-zh-btn"]');
+        await page.waitForSelector('[data-testid="locale-toggle-btn"]', { visible: true });
+        await page.click('[data-testid="locale-toggle-btn"]');
+        await page.click('[data-testid="locale-toggle-btn-option-zh-CN"]');
         await page.waitForFunction(() => document.documentElement.dataset.nativeLocale === 'zh-CN');
 
         // The preference stays on System while the resolved language changes.

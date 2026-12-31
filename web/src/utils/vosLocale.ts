@@ -114,6 +114,13 @@ export function currentVosLocale(): Locale | null {
   return bridgeLocale ?? readStoredVosLocale();
 }
 
+/** True when this page runs inside VOS (portal bridge or portal locale storage) or a VOS package. */
+export function isVosLocaleContext(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (window.vos_platform) return true;
+  return currentVosLocale() !== null;
+}
+
 /**
  * Only a concrete locale pinned by the user opts out of VOS following. `'system'`
  * means follow VOS, and values mirrored from a non-explicit server default into

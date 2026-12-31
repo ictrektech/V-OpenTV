@@ -111,7 +111,7 @@ import { homeFilePrompt } from '../i18n/home-files';
 import { matchLanguage, setSystemLocaleOverride, systemLocale, type LanguagePreference, type Locale } from '../i18n/locale';
 import { appBasePath } from '../utils/basePath';
 import { ensureLocaleDictionary } from '../i18n/localeLoader';
-import { currentVosLocale, hasManualVosLocalePreference, watchVosLocale } from '../utils/vosLocale';
+import { currentVosLocale, hasManualVosLocalePreference, isVosLocaleContext, watchVosLocale } from '../utils/vosLocale';
 import { pricingUnavailable, workspaceUnavailable } from '../i18n/pricingErrors';
 import { buildSettingsPath, buildWorkspacePath, homeTabToPath, type HomeTab, type ViewMode } from '../router/paths';
 import { navigateApp } from '../router/navigation';
@@ -471,9 +471,9 @@ function readLanguagePreference(preferences: Preferences): LanguagePreference {
     const param = new URLSearchParams(window.location.search).get('lang');
     const stored = preferences.get(STORAGE_LOCALE);
     if (param === 'system') return 'system';
-    return matchLanguage(param) ?? (stored === 'system' ? 'system' : matchLanguage(stored) ?? 'zh-CN');
+    return matchLanguage(param) ?? (stored === 'system' ? 'system' : matchLanguage(stored) ?? 'system');
   } catch {
-    return 'zh-CN';
+    return 'system';
   }
 }
 
@@ -1694,7 +1694,7 @@ function createAppStore(
     for (const timer of toastTimers.values()) window.clearTimeout(timer);
   }, { once: true });
 
-  const vosLocaleMode = appBasePath !== '';
+  const vosLocaleMode = appBasePath !== '' || isVosLocaleContext();
   let followVosLocale = vosLocaleMode && !hasManualVosLocalePreference(preferences, STORAGE_LOCALE);
   let initialLanguage = host
     ? productLocale(host.locale)

@@ -1,4 +1,5 @@
 import { LoginButton } from '../common/LoginButton';
+import { LanguageSelect } from '../common/LanguageSelect';
 import { PortalContainer } from '../../productRoot';
 import { use, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import RiKanbanView from 'open-design-ui/icons/kanban-view';
@@ -90,10 +91,10 @@ export function HomeShell({ hostChrome: hostChromeProp }: { hostChrome?: boolean
   const navigate = useNavigate();
 
   const syncHomeRoute = useAppStore((s) => s.syncHomeRoute);
-  const setLocale = useAppStore((s) => s.setLocale);
   const theme = useAppStore((s) => s.theme);
   const setTheme = useAppStore((s) => s.setTheme);
   const accountStatus = useAppStore((s) => s.accountStatus);
+  const mcpConfig = useAppStore((s) => s.mcpConfig);
   const providers = useAppStore((s) => s.providers);
   const accountAction = useAppStore(showAccountAction);
   const loginOpenDesign = useAppStore((s) => s.loginOpenDesign);
@@ -145,10 +146,13 @@ export function HomeShell({ hostChrome: hostChromeProp }: { hostChrome?: boolean
   );
   const scope = formatWorkspaceScope(accountStatus, isZh);
   const accountPlan = accountStatus?.signedIn ? sidebarPlanLabel(plan, isZh) : null;
-  const avatarInitial = accountStatus?.signedIn
-    ? (accountStatus.displayName || accountStatus.email || 'O').slice(0, 1).toUpperCase()
-    : 'L';
-  const userLabel = accountStatus?.signedIn
+  const vosUsername = mcpConfig?.vosMode ? mcpConfig.username?.trim() || undefined : undefined;
+  const avatarInitial = vosUsername
+    ? vosUsername.slice(0, 1).toUpperCase()
+    : accountStatus?.signedIn
+      ? (accountStatus.displayName || accountStatus.email || 'O').slice(0, 1).toUpperCase()
+      : 'L';
+  const userLabel = vosUsername ?? (accountStatus?.signedIn
     ? accountStatus.displayName || accountStatus.email || 'OpenDesign'
     : standalone
       ? hasLocalByokKey
@@ -156,7 +160,14 @@ export function HomeShell({ hostChrome: hostChromeProp }: { hostChrome?: boolean
         : isZh
           ? '未登录 / 配置模型'
           : 'Not signed in · Connect models'
-      : t.app.signIn;
+      : t.app.signIn);
+  const sidebarName = vosUsername ?? (accountStatus?.signedIn
+    ? userLabel
+    : standalone
+      ? hasLocalByokKey
+        ? t.app.localKeys
+        : t.app.connectModels
+      : userLabel);
 
   return (
     <div className="otv-home-shell" data-testid="home-shell">
@@ -236,13 +247,7 @@ export function HomeShell({ hostChrome: hostChromeProp }: { hostChrome?: boolean
                     <Avatar className="otv-sidebar-avatar" size={28} variant="accent" fallback={avatarInitial} alt="" />
                     <span className="otv-sidebar-identity">
                       <span className="otv-sidebar-name" title={userLabel}>
-                        {accountStatus?.signedIn
-                          ? userLabel
-                          : standalone
-                            ? hasLocalByokKey
-                              ? t.app.localKeys
-                              : t.app.connectModels
-                            : userLabel}
+                        {sidebarName}
                       </span>
                       {accountPlan && <span className="otv-sidebar-plan" title={accountPlan}>{accountPlan}</span>}
                     </span>
@@ -286,32 +291,10 @@ export function HomeShell({ hostChrome: hostChromeProp }: { hostChrome?: boolean
                   <RiTranslate2 size={14} aria-hidden="true" />
                   <span>{t.app.language}</span>
                 </span>
-                <div className="otv-locale-segment" role="group" aria-label={t.app.language}>
-                  <Button
-                    type="button"
-                    variant="plain"
-                    className={`otv-locale-segment-btn ${locale === 'zh-CN' ? 'active' : ''}`}
-                    onClick={() => {
-                      trackUiClick('sidebar', 'switch_locale', { option_value: 'zh-CN' });
-                      setLocale('zh-CN');
-                    }}
-                    data-testid="locale-zh-btn"
-                  >
-                    中文
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="plain"
-                    className={`otv-locale-segment-btn ${locale === 'en-US' ? 'active' : ''}`}
-                    onClick={() => {
-                      trackUiClick('sidebar', 'switch_locale', { option_value: 'en-US' });
-                      setLocale('en-US');
-                    }}
-                    data-testid="locale-en-btn"
-                  >
-                    EN
-                  </Button>
-                </div>
+                <LanguageSelect
+                  compact
+                  onChange={value => trackUiClick('sidebar', 'switch_locale', { option_value: value })}
+                />
               </div>
 
               <Divider hairline="subtle" />

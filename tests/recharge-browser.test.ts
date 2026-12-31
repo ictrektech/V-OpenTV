@@ -185,7 +185,8 @@ test('Pricing opens direct Stripe Checkout through the real sidecar, polls statu
   assert.match(await page.$eval('#tv-min', el => el.textContent ?? ''), /minimum \$15/);
   assert.ok(await page.$('.tv-custom .tv-pay:disabled'));
   await page.click('[data-testid="sidebar-user-btn"]');
-  await page.click('[data-testid="locale-zh-btn"]');
+  await page.click('[data-testid="locale-toggle-btn"]');
+  await page.click('[data-testid="locale-toggle-btn-option-zh-CN"]');
   await page.waitForFunction(() => document.querySelector('.tv-title h1')?.textContent === '充值');
   assert.equal(await fieldValue(), '12');
   assert.equal(await page.$eval('.tv-wallet strong', el => el.textContent), 'API 钱包 · $0.00');
