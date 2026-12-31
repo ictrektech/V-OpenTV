@@ -406,5 +406,17 @@ export const zhTw = {
     undo: "撤銷刪除節點",
     undoFailed: "未能恢復節點，請重新整理畫布後重試。",
   },
+  nasTransfer: {
+    saveTitle: "儲存到 NAS", saveToNas: "儲存到 NAS", saveAllToNas: "全部存到 NAS",
+    savedToNas: "已儲存到 NAS：{name}", savedCount: "已儲存 {ok}/{total} 個到 NAS", saveFailed: "儲存到 NAS 失敗",
+    pickTitle: "從 NAS 選擇範本", noAccess: "未偵測到可用的 NAS 目錄，請先在 VOS「資料存取授權」中開啟授權後重新整理。",
+    loading: "正在讀取 NAS 目錄…", refresh: "重新整理", readOnly: "唯讀", back: "返回上層", current: "目前位置：",
+    newFolderPlaceholder: "新資料夾名稱", create: "新增", saveHere: "儲存到這裡", noFolders: "暫無子資料夾",
+    noTemplates: "此目錄暫無範本檔案（*.json）", templatesHint: "點擊範本檔案匯入", saving: "儲存中…", importing: "匯入中…",
+    cancel: "取消", close: "關閉", uploadTemplate: "上傳範本", importFromNas: "從 NAS 匯入", exportTemplate: "匯出範本",
+    templateImported: "已匯入範本「{name}」", templateExported: "已匯出範本", templateImportFailed: "範本匯入失敗",
+    templateExportFailed: "範本匯出失敗", customEmpty: "還沒有自訂範本：在畫布中儲存為範本，或上傳 / 從 NAS 匯入。",
+    rootHintFolder: "選擇要儲存到的 NAS 目錄", rootHintTemplate: "選擇 NAS 目錄並點擊 .json 範本檔案",
+  },
   ...zhTwExtra,
 } as const;

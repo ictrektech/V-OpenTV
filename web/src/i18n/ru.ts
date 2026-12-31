@@ -404,5 +404,17 @@ export const ru = {
     undo: "Отменить удаление узла",
     undoFailed: "Не удалось восстановить узел. Обновите холст и повторите попытку.",
   },
+  nasTransfer: {
+    saveTitle: "Сохранить в NAS", saveToNas: "Сохранить в NAS", saveAllToNas: "Сохранить всё в NAS",
+    savedToNas: "Сохранено в NAS: {name}", savedCount: "Сохранено {ok}/{total} в NAS", saveFailed: "Не удалось сохранить в NAS",
+    pickTitle: "Выбрать шаблон из NAS", noAccess: "Папки NAS не найдены. Разрешите доступ в VOS и обновите.",
+    loading: "Чтение NAS…", refresh: "Обновить", readOnly: "Только чтение", back: "Назад", current: "Текущая папка: ",
+    newFolderPlaceholder: "Имя новой папки", create: "Создать", saveHere: "Сохранить сюда", noFolders: "Нет подпапок",
+    noTemplates: "В этой папке нет файлов шаблонов (*.json)", templatesHint: "Нажмите на файл шаблона для импорта", saving: "Сохранение…", importing: "Импорт…",
+    cancel: "Отмена", close: "Закрыть", uploadTemplate: "Загрузить шаблон", importFromNas: "Из NAS", exportTemplate: "Экспорт шаблона",
+    templateImported: "Шаблон «{name}» импортирован", templateExported: "Шаблон экспортирован", templateImportFailed: "Ошибка импорта шаблона",
+    templateExportFailed: "Ошибка экспорта шаблона", customEmpty: "Пользовательских шаблонов пока нет: сохраните холст как шаблон или импортируйте файл.",
+    rootHintFolder: "Выберите папку NAS для сохранения", rootHintTemplate: "Выберите папку NAS и нажмите на файл .json",
+  },
   ...ruExtra,
 } as const;

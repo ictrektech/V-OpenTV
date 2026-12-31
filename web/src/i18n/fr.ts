@@ -404,5 +404,17 @@ export const fr = {
     undo: "Annuler la suppression du nœud",
     undoFailed: "Impossible de restaurer le nœud. Actualisez le canvas et réessayez.",
   },
+  nasTransfer: {
+    saveTitle: "Enregistrer sur NAS", saveToNas: "Enregistrer sur NAS", saveAllToNas: "Tout enregistrer sur NAS",
+    savedToNas: "Enregistré sur NAS : {name}", savedCount: "{ok}/{total} enregistré(s) sur NAS", saveFailed: "Échec de l’enregistrement sur NAS",
+    pickTitle: "Choisir un modèle depuis le NAS", noAccess: "Aucun dossier NAS trouvé. Autorisez l’accès dans VOS puis actualisez.",
+    loading: "Lecture du NAS…", refresh: "Actualiser", readOnly: "Lecture seule", back: "Retour", current: "Emplacement : ",
+    newFolderPlaceholder: "Nom du nouveau dossier", create: "Créer", saveHere: "Enregistrer ici", noFolders: "Aucun sous-dossier",
+    noTemplates: "Aucun fichier modèle (*.json) ici", templatesHint: "Cliquez sur un fichier modèle pour l’importer", saving: "Enregistrement…", importing: "Importation…",
+    cancel: "Annuler", close: "Fermer", uploadTemplate: "Importer un modèle", importFromNas: "Depuis le NAS", exportTemplate: "Exporter le modèle",
+    templateImported: "Modèle « {name} » importé", templateExported: "Modèle exporté", templateImportFailed: "Échec de l’importation du modèle",
+    templateExportFailed: "Échec de l’exportation du modèle", customEmpty: "Aucun modèle personnalisé : enregistrez un canvas ou importez un fichier.",
+    rootHintFolder: "Choisissez le dossier NAS de destination", rootHintTemplate: "Choisissez un dossier NAS puis un fichier .json",
+  },
   ...frExtra,
 } as const;

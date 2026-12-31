@@ -31,6 +31,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { trackUiClick } from '@/tracking/tracert';
 import { OPENTV_ASSET_MIME } from '@/utils/canvasDrop';
 import { FloatingDrawerShell } from './FloatingDrawerShell';
+import { NasPickerDialog } from '@/components/common/NasPickerDialog';
 
 type AssetDrawerTab = 'local' | 'history' | 'team' | 'upload';
 
@@ -71,6 +72,9 @@ export const AssetLibraryDrawer: React.FC = () => {
   const [kindFilter, setKindFilter] = useState<'all' | 'image' | 'video' | 'audio' | 'script' | 'model3d'>('all');
   const [query, setQuery] = useState('');
   const [savingNasPath, setSavingNasPath] = useState<string | null>(null);
+  const [savingNasAll, setSavingNasAll] = useState(false);
+  const [nasPickerOpen, setNasPickerOpen] = useState(false);
+  const [nasPending, setNasPending] = useState<AssetItem[]>([]);
   const [uploading, setUploading] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -136,6 +140,80 @@ export const AssetLibraryDrawer: React.FC = () => {
     } finally {
       setUploading(false);
     }
+  };
+
+  const nasCopy = t.nasTransfer;
+  const saveAssetToNas = (asset: AssetItem, targetDir?: string) =>
+    api.saveAssetToNas(asset.projectId, asset.relativePath, targetDir);
+
+  const handleSaveAssetNas = async (asset: AssetItem) => {
+    const key = `${asset.projectId}:${asset.relativePath}`;
+    setSavingNasPath(key);
+    try {
+      const res = await saveAssetToNas(asset);
+      pushToast(nasCopy.savedToNas.replace('{name}', res.fileName), 'success');
+    } catch {
+      // Missing/unwritable binding is the common case here: pick a folder and save in one go.
+      setNasPending([asset]);
+      setNasPickerOpen(true);
+    } finally {
+      setSavingNasPath(null);
+    }
+  };
+
+  const handleSaveAllNas = async () => {
+    if (!filtered.length || savingNasAll) return;
+    setSavingNasAll(true);
+    let ok = 0;
+    let failure = '';
+    for (const asset of filtered) {
+      try {
+        await api.saveAssetToNas(asset.projectId, asset.relativePath);
+        ok += 1;
+      } catch (err) {
+        if (!failure) failure = err instanceof Error ? err.message : String(err);
+      }
+    }
+    setSavingNasAll(false);
+    if (ok === filtered.length) {
+      pushToast(nasCopy.savedCount.replace('{ok}', String(ok)).replace('{total}', String(filtered.length)), 'success');
+      return;
+    }
+    if (ok > 0) {
+      pushToast(`${nasCopy.savedCount.replace('{ok}', String(ok)).replace('{total}', String(filtered.length))}${failure ? ` · ${failure}` : ''}`, 'error');
+      return;
+    }
+    setNasPending(filtered);
+    setNasPickerOpen(true);
+  };
+
+  const handleNasFolderPicked = async (dir: string) => {
+    const assets = nasPending;
+    if (!assets.length) return;
+    try {
+      await api.setNasDefaultTarget(dir);
+    } catch {
+      // fail-open: still save into the explicitly chosen folder.
+    }
+    let ok = 0;
+    let failure = '';
+    let firstName = '';
+    for (const asset of assets) {
+      try {
+        const res = await saveAssetToNas(asset, dir);
+        if (!firstName) firstName = res.fileName;
+        ok += 1;
+      } catch (err) {
+        if (!failure) failure = err instanceof Error ? err.message : String(err);
+      }
+    }
+    if (ok < assets.length) {
+      throw new Error(failure || nasCopy.saveFailed);
+    }
+    pushToast(assets.length === 1
+      ? nasCopy.savedToNas.replace('{name}', firstName)
+      : nasCopy.savedCount.replace('{ok}', String(ok)).replace('{total}', String(assets.length)), 'success');
+    setNasPending([]);
   };
 
   const spawnAssetNode = async (source: AssetItem) => {
@@ -227,6 +305,7 @@ export const AssetLibraryDrawer: React.FC = () => {
   };
 
   return (
+    <>
     <FloatingDrawerShell
       ariaLabel={isZh ? '资产库' : 'Asset Library'}
       title={isZh ? '资产库' : 'Asset Library'}
@@ -291,6 +370,18 @@ export const AssetLibraryDrawer: React.FC = () => {
             e.target.value = '';
           }}
         />
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          loading={savingNasAll}
+          disabled={!filtered.length || savingNasPath !== null || savingNasAll}
+          icon={<RiSaveLine size={13} aria-hidden="true" />}
+          onClick={() => void handleSaveAllNas()}
+          data-testid="nas-save-all-btn"
+        >
+          <span>{nasCopy.saveAllToNas}</span>
+        </Button>
         <Button
           type="button"
           variant="primary"
@@ -461,21 +552,10 @@ export const AssetLibraryDrawer: React.FC = () => {
                       type="button"
                       variant="secondary"
                       size="xs"
-                      disabled={savingNasPath !== null}
-                      title={isZh ? '保存到 NAS' : 'Save to NAS'}
-                      aria-label={isZh ? '保存到 NAS' : 'Save to NAS'}
-                      onClick={async () => {
-                        const key = `${asset.projectId}:${asset.relativePath}`;
-                        setSavingNasPath(key);
-                        try {
-                          const res = await api.saveAssetToNas(asset.projectId, asset.relativePath);
-                          pushToast(isZh ? `已保存到 NAS：${res.fileName}` : `Saved to NAS: ${res.fileName}`, 'success');
-                        } catch (err) {
-                          pushToast(err instanceof Error ? err.message : String(err), 'error');
-                        } finally {
-                          setSavingNasPath(null);
-                        }
-                      }}
+                      disabled={savingNasPath !== null || savingNasAll}
+                      title={nasCopy.saveToNas}
+                      aria-label={nasCopy.saveToNas}
+                      onClick={() => void handleSaveAssetNas(asset)}
                       icon={<RiSaveLine size={14} aria-hidden="true" />}
                     />
                     <IconButton
@@ -496,5 +576,12 @@ export const AssetLibraryDrawer: React.FC = () => {
         </div>
       )}
     </FloatingDrawerShell>
+    <NasPickerDialog
+      open={nasPickerOpen}
+      mode="folder"
+      onClose={() => { setNasPickerOpen(false); setNasPending([]); }}
+      onPickFolder={handleNasFolderPicked}
+    />
+    </>
   );
 };

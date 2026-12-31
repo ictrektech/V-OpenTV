@@ -1,6 +1,9 @@
 import { BRAND } from '@shared/brand';
 import { useEffect, useRef, useState } from 'react';
 import RiDeleteBinLine from 'open-design-ui/icons/delete-bin-line';
+import RiDownload2Line from 'open-design-ui/icons/download-2-line';
+import RiFolder2Line from 'open-design-ui/icons/folder-2-line';
+import RiUpload2Line from 'open-design-ui/icons/upload-2-line';
 import RiPlayLine from 'open-design-ui/icons/play-line';
 import RiRefreshLine from 'open-design-ui/icons/refresh-line';
 import RiSparkling2Line from 'open-design-ui/icons/sparkling-2-line';
@@ -17,6 +20,8 @@ import { useAppStore } from '../../store/useAppStore';
 import { useI18n } from '../../store/useI18n';
 import { markCanvasPendingTemplateLayout } from '../canvas/useTemplateAutoLayout';
 import { FeaturedTemplateWall } from './FeaturedTemplateWall';
+import { NasPickerDialog } from '../common/NasPickerDialog';
+import { fetchTemplateExport, importTemplateFile, importTemplateFromNas } from '../../api/template-transfer';
 import academy1 from '../../assets/coming-soon/academy-1.webp';
 import academy2 from '../../assets/coming-soon/academy-2.webp';
 import academy3 from '../../assets/coming-soon/academy-3.webp';
@@ -231,6 +236,9 @@ export function CommunityView({ mode }: { mode: 'academy' | 'featured' | 'challe
 
   const projectsLoaded = useAppStore((s) => s.projectsLoaded);
   const [openingId, setOpeningId] = useState<string | null>(null);
+  const [importingTemplate, setImportingTemplate] = useState(false);
+  const [nasTemplateOpen, setNasTemplateOpen] = useState(false);
+  const templateFileRef = useRef<HTMLInputElement>(null);
   const [refreshing, setRefreshing] = useState(false);
   const refreshingRef = useRef(false);
   const refreshAttemptRef = useRef(0);
@@ -332,6 +340,51 @@ export function CommunityView({ mode }: { mode: 'academy' | 'featured' | 'challe
       );
     } finally {
       setOpeningId(null);
+    }
+  };
+
+  const mergeImportedTemplate = (template: WorkflowTemplate) => {
+    useAppStore.setState(state => ({
+      templates: [template, ...state.templates.filter(item => item.id !== template.id)],
+    }));
+  };
+
+  const handleTemplateFile = async (files: FileList | null) => {
+    const file = files?.[0];
+    if (!file || importingTemplate) return;
+    setImportingTemplate(true);
+    try {
+      const template = await importTemplateFile(file);
+      mergeImportedTemplate(template);
+      pushToast(t.nasTransfer.templateImported.replace('{name}', template.name), 'success');
+    } catch (err) {
+      pushToast(`${t.nasTransfer.templateImportFailed}: ${err instanceof Error ? err.message : String(err)}`, 'error');
+    } finally {
+      setImportingTemplate(false);
+    }
+  };
+
+  const handleImportTemplateFromNas = async (path: string) => {
+    const template = await importTemplateFromNas(path);
+    mergeImportedTemplate(template);
+    pushToast(t.nasTransfer.templateImported.replace('{name}', template.name), 'success');
+  };
+
+  const handleExportTemplate = async (template: WorkflowTemplate) => {
+    try {
+      const payload = await fetchTemplateExport(template.id);
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `${template.name.replace(/[\\/:*?"<>|]+/g, '-').trim().slice(0, 60) || 'template'}.opentv-template.json`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+      pushToast(t.nasTransfer.templateExported, 'success');
+    } catch (err) {
+      pushToast(`${t.nasTransfer.templateExportFailed}: ${err instanceof Error ? err.message : String(err)}`, 'error');
     }
   };
 
@@ -494,20 +547,65 @@ export function CommunityView({ mode }: { mode: 'academy' | 'featured' | 'challe
         openingCaseId={openingId}
         onOpeningChange={setOpeningId}
         headerRight={
-          <Button
-            type="button"
-            variant="secondary"
-            size="lg"
-            disabled={refreshing}
-            loading={refreshing}
-            icon={refreshing ? undefined : <RiRefreshLine size={14} aria-hidden="true" />}
-            onClick={() => void handleRefreshTemplates()}
-            data-testid="featured-refresh-btn"
-          >
-            <span>{refreshing ? t.community.refreshing : t.app.refresh}</span>
-          </Button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--od-space-8)', flexWrap: 'wrap' }}>
+            <input
+              ref={templateFileRef}
+              type="file"
+              accept=".json,application/json,.opentv-template.json"
+              className="hidden"
+              onChange={(e) => {
+                void handleTemplateFile(e.target.files);
+                e.target.value = '';
+              }}
+            />
+            <Button
+              type="button"
+              variant="secondary"
+              size="lg"
+              disabled={importingTemplate}
+              loading={importingTemplate}
+              icon={<RiUpload2Line size={14} aria-hidden="true" />}
+              onClick={() => templateFileRef.current?.click()}
+              data-testid="template-upload-btn"
+            >
+              <span>{t.nasTransfer.uploadTemplate}</span>
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="lg"
+              icon={<RiFolder2Line size={14} aria-hidden="true" />}
+              onClick={() => setNasTemplateOpen(true)}
+              data-testid="template-nas-import-btn"
+            >
+              <span>{t.nasTransfer.importFromNas}</span>
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="lg"
+              disabled={refreshing}
+              loading={refreshing}
+              icon={refreshing ? undefined : <RiRefreshLine size={14} aria-hidden="true" />}
+              onClick={() => void handleRefreshTemplates()}
+              data-testid="featured-refresh-btn"
+            >
+              <span>{refreshing ? t.community.refreshing : t.app.refresh}</span>
+            </Button>
+          </div>
         }
       />
+
+      <NasPickerDialog
+        open={nasTemplateOpen}
+        mode="template"
+        onClose={() => setNasTemplateOpen(false)}
+        onPickTemplate={(path) => handleImportTemplateFromNas(path)}
+      />
+
+      {customTemplates.length === 0 && (
+        <div className="otv-subtle" style={{ fontSize: 'var(--od-text-sm)' }}>{t.nasTransfer.customEmpty}</div>
+      )}
 
       {customTemplates.length > 0 && (
         <section className="otv-featured-section">
@@ -568,6 +666,15 @@ export function CommunityView({ mode }: { mode: 'academy' | 'featured' | 'challe
                   >
                     <span>{locale === 'zh-CN' ? '一键复用 / Remix' : 'Remix in Canvas'}</span>
                   </Button>
+                  <IconButton
+                    type="button"
+                    variant="ghost"
+                    size="md"
+                    onClick={() => void handleExportTemplate(tpl)}
+                    title={t.nasTransfer.exportTemplate}
+                    aria-label={t.nasTransfer.exportTemplate}
+                    icon={<RiDownload2Line size={14} aria-hidden="true" />}
+                  />
                   <IconButton
                     type="button"
                     variant="ghost"

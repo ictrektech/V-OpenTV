@@ -26,6 +26,7 @@ export interface NasBrowseResult {
   kind: 'public' | 'user';
   writable: boolean;
   dirs: NasBrowseEntry[];
+  files: Array<{ name: string; path: string; size: number }>;
 }
 
 export interface NasBinding {
@@ -194,7 +195,8 @@ async function resolveAllowedTarget(
 export async function browseNas(relPath: string): Promise<NasBrowseResult> {
   const { abs, root, rel } = await resolveAllowedTarget(relPath, { requireWritable: false });
   const { readdir } = await import('node:fs/promises');
-  const entries = (await readdir(abs, { withFileTypes: true }))
+  const dirents = await readdir(abs, { withFileTypes: true });
+  const entries = dirents
     .filter(entry => entry.isDirectory() && !entry.name.startsWith('.'))
     .sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'))
     .map(entry => ({
@@ -206,13 +208,29 @@ export async function browseNas(relPath: string): Promise<NasBrowseResult> {
   await Promise.all(entries.map(async (entry) => {
     entry.writable = await isWritableDir(path.join(abs, entry.name));
   }));
+  const files = await Promise.all(dirents
+    .filter(entry => entry.isFile() && !entry.name.startsWith('.') && /\.json$/i.test(entry.name))
+    .sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'))
+    .map(async (entry) => {
+      const info = await stat(path.join(abs, entry.name)).catch(() => undefined);
+      return { name: entry.name, path: `${rel}/${entry.name}`, size: info?.size ?? 0 };
+    }));
   return {
     path: rel,
     volumeName: root.volumeName,
     kind: root.kind,
     writable: await isWritableDir(abs),
     dirs: entries,
+    files,
   };
+}
+
+export async function readNasFile(relPath: string, maxBytes = 2 * 1024 * 1024): Promise<{ name: string; path: string; bytes: Buffer }> {
+  const { abs, rel } = await resolveAllowedTarget(relPath, { requireWritable: false });
+  const info = await stat(abs).catch(() => undefined);
+  if (!info?.isFile()) throw new Error('NAS path is not a file');
+  if (info.size > maxBytes) throw new Error('NAS file is too large');
+  return { name: path.basename(rel), path: rel, bytes: await readFile(abs) };
 }
 
 export async function mkdirInNas(parentRel: string, name: string): Promise<{ path: string; name: string }> {

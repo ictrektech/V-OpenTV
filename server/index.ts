@@ -151,7 +151,7 @@ import { studioProject } from './projects/video-order.ts';
 import { loadGraphModels, normalizeCanvasMedia } from './projects/account-models.ts';
 import { ProjectSchemaError } from './projects/schema.ts';
 import { injectPrismBootstrapIntoHtml, type PrismTemplateCatalog, type PrismTemplateCatalogOptions } from './projects/prism-templates.ts';
-import { TemplateStore } from './projects/templates.ts';
+import { TemplateStore } from './projects/templates.ts'; import { registerTemplateTransferRoutes } from './template-transfer-routes.ts';
 import { ProjectWatcher } from './projects/watcher.ts';
 import { cancelLocalH3, getLocalH3LaunchStatus, setLocalH3InstallPolicy, startLocalH3, stopLocalH3 } from './providers/h3-install.ts';
 import { connectLocalH3Provider, type ConnectLocalH3Input } from './providers/h3-connect.ts';
@@ -3324,7 +3324,7 @@ export async function createServer(
     });
   });
 
-  registerMcpAccessRoutes(api, { vosMode, vosAuth, mcpTokens, connections: mcpConnections, mcpEndpointFor: request => vosMcpEndpoint(request) });
+  registerMcpAccessRoutes(api, { vosMode, vosAuth, mcpTokens, connections: mcpConnections, mcpEndpointFor: request => vosMcpEndpoint(request) }); registerTemplateTransferRoutes(api, { templateStore });
 
   // Only our own MCP probes need desktop catalog verification. Keep these
   // settings out of external agent environments and persisted host entries.

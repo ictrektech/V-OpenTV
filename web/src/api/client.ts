@@ -215,7 +215,7 @@ export interface NasBrowseResultInfo {
   volumeName: string;
   kind: 'public' | 'user';
   writable: boolean;
-  dirs: Array<{ name: string; path: string; writable: boolean }>;
+  dirs: Array<{ name: string; path: string; writable: boolean }>; files: Array<{ name: string; path: string; size: number }>;
 }
 
 export interface McpConfigResponse {
@@ -313,7 +313,7 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
   return request<T>(path, init);
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const surface = detectClientSurface();
   const suppressTracking = shouldSuppressServerTracking();
   const trackingHeaders = suppressTracking ? {} : getTrackingRequestHeaders();
