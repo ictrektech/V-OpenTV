@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { Hono } from 'hono';
-import { sessions } from './http-sessions.ts';
-import type { OpenTvMcpTokenStore } from './mcp-tokens.ts';
+import { sessions, isSessionLive } from './http-sessions.ts';
+import { normalizeMcpAgentId, type OpenTvMcpTokenStore } from './mcp-tokens.ts';
 import type { VosAuth } from '../vos-auth.ts';
 
 const CONNECTION_TTL_MS = 24 * 60 * 60_000;
@@ -11,6 +11,7 @@ const MAX_CONNECTIONS = 50;
 export interface McpConnectionSnapshot {
   id: string;
   clientApp: string;
+  agent?: string;
   clientName?: string;
   clientVersion?: string;
   username?: string;
@@ -28,9 +29,11 @@ interface StoredConnection {
   ownerKey?: string;
   username?: string;
   via: McpConnectionSnapshot['via'];
-  clientApp: string;
+  agent?: string;
+  clientApp?: string;
   clientName?: string;
   clientVersion?: string;
+  sessionIds: Set<string>;
   firstSeenAt: number;
   lastSeenAt: number;
   requests: number;
@@ -41,6 +44,8 @@ interface StoredConnection {
 export interface McpConnectionOwner {
   key?: string;
   username?: string;
+  agent?: string;
+  clientVersion?: string;
 }
 
 interface ParsedMessage {
@@ -51,16 +56,14 @@ interface ParsedMessage {
   };
 }
 
-function normalizedAppName(clientName: string): string {
-  return clientName.trim().toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'unknown';
-}
-
 /**
  * Tracks which external clients connected to the MCP endpoint.
  *
- * The MCP protocol already carries clientInfo on initialize, but OpenTV used to
- * keep it only for a single tool-call event. Records are scoped by the VOS
- * owner key so the settings page only lists the current user's clients.
+ * Records are keyed by credential identity so one client never splits into
+ * duplicate rows: `otv_mcp_` tokens are issued per (user, agent) and identify
+ * the agent even before MCP `initialize`, while other credentials fall back to
+ * the initialized clientApp. Sessions and sessionless requests of the same
+ * credential merge into a single record.
  */
 export class McpConnectionRegistry {
   private readonly records = new Map<string, StoredConnection>();
@@ -82,7 +85,7 @@ export class McpConnectionRegistry {
         if (Array.isArray(parsed)) messages.push(...(parsed as ParsedMessage[]));
         else if (parsed && typeof parsed === 'object') messages.push(parsed as ParsedMessage);
       } catch {
-        // Malformed JSON is rejected by the MCP handler; nothing to record.
+        // fail-open: malformed JSON is rejected by the MCP handler; nothing to record.
       }
     }
     let clientName: string | undefined;
@@ -101,31 +104,47 @@ export class McpConnectionRegistry {
     }
 
     const response = await run();
+    const method = req.method;
+    if (method === 'OPTIONS' || response.status >= 400) return response;
+
     const requestSession = req.headers.get('mcp-session-id')?.trim() ?? '';
     const responseSession = response.headers.get('mcp-session-id')?.trim() ?? '';
     const sessionId = responseSession || requestSession;
-    if (req.method === 'DELETE' && response.ok) {
-      if (sessionId) this.records.delete(sessionId);
+    if (method === 'DELETE') {
+      if (sessionId) this.detachSession(sessionId);
       return response;
     }
 
     const bearer = /^Bearer\s+(.+)$/i.exec(req.headers.get('authorization') ?? '')?.[1]?.trim() ?? '';
     const fingerprint = bearer ? createHash('sha256').update(bearer).digest('hex').slice(0, 16) : '';
-    const id = sessionId || `token:${fingerprint || owner?.key || 'anonymous'}`;
-    const existing = this.records.get(id);
+    const via: StoredConnection['via'] = bearer.startsWith('otv_mcp_') ? 'mcp-token' : bearer ? 'vos-token' : 'local';
+    const session = sessionId ? sessions.get(sessionId) : undefined;
     const now = this.now();
-    const sessionClientApp = sessionId ? sessions.get(sessionId)?.clientApp : undefined;
+
+    const tokenAgent = via === 'mcp-token' ? owner?.agent : undefined;
+    const sessionApp = session?.clientApp && session.clientApp !== 'none' ? session.clientApp : undefined;
+    const parsedApp = clientName ? normalizeMcpAgentId(clientName) : undefined;
+    const clientApp = tokenAgent ?? sessionApp ?? parsedApp;
+    const id = via === 'mcp-token' && fingerprint
+      ? `token:${fingerprint}`
+      : `client:${owner?.key ?? 'local'}:${sessionApp ?? parsedApp ?? 'unknown'}`;
+
+    const existing = this.records.get(id);
+    const sessionIds = existing?.sessionIds ?? new Set<string>();
+    if (sessionId) sessionIds.add(sessionId);
     const record: StoredConnection = {
       id,
       ownerKey: owner?.key ?? existing?.ownerKey,
       username: owner?.username ?? existing?.username,
-      via: bearer.startsWith('otv_mcp_') ? 'mcp-token' : bearer ? 'vos-token' : existing?.via ?? 'local',
-      clientApp: sessionClientApp ?? existing?.clientApp ?? (clientName ? normalizedAppName(clientName) : 'unknown'),
+      via,
+      agent: tokenAgent ?? existing?.agent,
+      clientApp: clientApp ?? existing?.clientApp ?? 'unknown',
       clientName: clientName ?? existing?.clientName,
-      clientVersion: clientVersion ?? existing?.clientVersion,
+      clientVersion: clientVersion ?? existing?.clientVersion ?? (tokenAgent ? owner?.clientVersion : undefined),
+      sessionIds,
       firstSeenAt: existing?.firstSeenAt ?? now,
       lastSeenAt: now,
-      requests: (existing?.requests ?? 0) + (req.method === 'POST' ? 1 : 0),
+      requests: (existing?.requests ?? 0) + (method === 'POST' ? 1 : 0),
       toolCalls: (existing?.toolCalls ?? 0) + tools.length,
       lastTool: tools.length ? tools[tools.length - 1] : existing?.lastTool,
     };
@@ -134,8 +153,15 @@ export class McpConnectionRegistry {
     return response;
   }
 
+  private detachSession(sessionId: string): void {
+    for (const record of this.records.values()) record.sessionIds.delete(sessionId);
+  }
+
   private prune(now: number): void {
     for (const [id, record] of this.records) {
+      for (const sessionId of record.sessionIds) {
+        if (!isSessionLive(sessionId, now)) record.sessionIds.delete(sessionId);
+      }
       if (now - record.lastSeenAt > CONNECTION_TTL_MS) this.records.delete(id);
     }
     if (this.records.size <= MAX_CONNECTIONS) return;
@@ -153,7 +179,8 @@ export class McpConnectionRegistry {
       .sort((a, b) => b.lastSeenAt - a.lastSeenAt)
       .map(record => ({
         id: record.id,
-        clientApp: record.clientApp,
+        clientApp: record.clientApp ?? 'unknown',
+        ...(record.agent ? { agent: record.agent } : {}),
         ...(record.clientName ? { clientName: record.clientName } : {}),
         ...(record.clientVersion ? { clientVersion: record.clientVersion } : {}),
         ...(record.username ? { username: record.username } : {}),
@@ -163,20 +190,34 @@ export class McpConnectionRegistry {
         requests: record.requests,
         toolCalls: record.toolCalls,
         ...(record.lastTool ? { lastTool: record.lastTool } : {}),
-        active: sessions.has(record.id) || now - record.lastSeenAt <= ACTIVE_WINDOW_MS,
+        active: record.sessionIds.size > 0 || now - record.lastSeenAt <= ACTIVE_WINDOW_MS,
       }));
+  }
+
+  private abortSession(sessionId: string): boolean {
+    const session = sessions.get(sessionId);
+    if (!session) return false;
+    for (const pending of session.pending.values()) pending.abort();
+    sessions.delete(sessionId);
+    return true;
   }
 
   disconnect(id: string, ownerKey?: string): boolean {
     const record = this.records.get(id);
-    if (record && ownerKey !== undefined && record.ownerKey !== ownerKey) return false;
-    const session = sessions.get(id);
-    if (!record && !session) return false;
-    if (session) {
-      for (const pending of session.pending.values()) pending.abort();
-      sessions.delete(id);
+    if (record) {
+      if (ownerKey !== undefined && record.ownerKey !== ownerKey) return false;
+      for (const sessionId of record.sessionIds) this.abortSession(sessionId);
+      this.records.delete(id);
+      return true;
     }
-    this.records.delete(id);
+    // Legacy disconnect by a raw session id: resolve the owning record first.
+    const session = sessions.get(id);
+    if (!session) return false;
+    const ownerRecord = [...this.records.values()].find(item => item.sessionIds.has(id));
+    if (ownerRecord && ownerKey !== undefined && ownerRecord.ownerKey !== ownerKey) return false;
+    if (!ownerRecord && ownerKey !== undefined) return false;
+    this.abortSession(id);
+    ownerRecord?.sessionIds.delete(id);
     return true;
   }
 }
@@ -186,8 +227,36 @@ export function registerMcpAccessRoutes(api: Hono, deps: {
   vosAuth?: VosAuth;
   mcpTokens: OpenTvMcpTokenStore;
   connections: McpConnectionRegistry;
+  mcpEndpointFor?: (request: Request) => string;
 }): void {
-  const { vosMode, vosAuth, mcpTokens, connections } = deps;
+  const { vosMode, vosAuth, mcpTokens, connections, mcpEndpointFor } = deps;
+
+  api.post('/mcp/agents/token', async (c) => {
+    if (!vosMode || !vosAuth) return c.json({ error: 'Agent token issuance requires VOS mode' }, 400);
+    const identity = vosAuth.identityFor(c.req.raw);
+    if (!identity?.key) return c.json({ error: 'Authentication required' }, 401, { 'Cache-Control': 'no-store' });
+    let rawBody: unknown = {};
+    try {
+      rawBody = await c.req.json();
+    } catch {
+      // fail-open: malformed JSON is treated as an empty body and rejected below.
+    }
+    const body = rawBody && typeof rawBody === 'object' ? rawBody as { agent?: unknown; version?: unknown } : {};
+    const agent = normalizeMcpAgentId(body.agent);
+    if (!agent) return c.json({ error: 'agent is required' }, 400);
+    if (identity.agent && identity.agent !== agent) {
+      return c.json({ error: `This MCP token is bound to agent "${identity.agent}"` }, 403, { 'Cache-Control': 'no-store' });
+    }
+    const version = typeof body.version === 'string' && body.version.trim() ? body.version.trim().slice(0, 60) : undefined;
+    const issued = await mcpTokens.issueForAgent(identity, agent, version);
+    c.header('Cache-Control', 'no-store');
+    return c.json({
+      agent,
+      token: issued.token,
+      expiresAt: new Date(issued.expiresAt).toISOString(),
+      ...(mcpEndpointFor ? { endpoint: mcpEndpointFor(c.req.raw) } : {}),
+    });
+  });
 
   api.post('/mcp/token/rotate', async (c) => {
     if (!vosMode || !vosAuth) return c.json({ error: 'MCP token rotation requires VOS mode' }, 400);

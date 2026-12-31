@@ -31,6 +31,8 @@ export interface VosIdentity {
   username: string;
   sub: string;
   token: string;
+  agent?: string;
+  clientVersion?: string;
 }
 
 export class VosAuthError extends Error {

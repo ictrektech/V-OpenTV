@@ -1,15 +1,38 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { normalizeTrackingHostId } from '../../shared/tracking-config.ts';
 
 export const MCP_TOKEN_PREFIX = 'otv_mcp_';
 export const MCP_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-const DEFAULT_MAX_PER_USER = 5;
+const DEFAULT_MAX_PER_USER = 20;
+
+const AGENT_ALIASES: Record<string, string> = {
+  'dsh-mcp-client': 'dsh',
+  'opentv-dsh': 'dsh',
+  'claude-ai': 'claude',
+  'codex-mcp-client': 'codex',
+  'visual studio code': 'vscode',
+};
+
+/** Normalize a self-declared agent name to a bounded host id; unknown agents become `other`. */
+export function normalizeMcpAgentId(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  const lowered = trimmed.toLowerCase();
+  const aliased = AGENT_ALIASES[lowered] ?? lowered;
+  const compact = aliased.replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+  if (!compact) return undefined;
+  return normalizeTrackingHostId(compact);
+}
 
 export interface McpTokenIdentity {
   key: string;
   username: string;
   sub: string;
+  agent?: string;
+  clientVersion?: string;
 }
 
 interface StoredMcpToken {
@@ -18,6 +41,8 @@ interface StoredMcpToken {
   key: string;
   username: string;
   sub: string;
+  agent?: string;
+  clientVersion?: string;
   createdAt: number;
   expiresAt: number;
 }
@@ -94,6 +119,8 @@ export class OpenTvMcpTokenStore {
       key: identity.key,
       username: identity.username,
       sub: identity.sub,
+      ...(identity.agent ? { agent: identity.agent } : {}),
+      ...(identity.clientVersion ? { clientVersion: identity.clientVersion } : {}),
       createdAt: now,
       expiresAt: now + this.ttlMs,
     };
@@ -118,7 +145,14 @@ export class OpenTvMcpTokenStore {
     const record = this.byToken.get(token);
     if (!record || record.expiresAt <= this.now()) return undefined;
     // token: '' prevents downstream VOS API calls from reusing an OpenTV-only token.
-    return { key: record.key, username: record.username, sub: record.sub, token: '' };
+    return {
+      key: record.key,
+      username: record.username,
+      sub: record.sub,
+      ...(record.agent ? { agent: record.agent } : {}),
+      ...(record.clientVersion ? { clientVersion: record.clientVersion } : {}),
+      token: '',
+    };
   }
 
   async getOrIssue(identity: McpTokenIdentity): Promise<{ token: string; expiresAt: number }> {
@@ -127,7 +161,7 @@ export class OpenTvMcpTokenStore {
       const changed = this.prune();
       const now = this.now();
       const existing = [...this.byToken.values()]
-        .filter(record => record.key === identity.key && record.expiresAt - now > Math.min(60_000, this.ttlMs / 2))
+        .filter(record => record.key === identity.key && record.agent === undefined && record.expiresAt - now > Math.min(60_000, this.ttlMs / 2))
         .sort((a, b) => b.createdAt - a.createdAt)[0];
       if (existing) {
         if (changed) await this.persist();
@@ -138,7 +172,49 @@ export class OpenTvMcpTokenStore {
         const oldest = userTokens.shift()!;
         this.byToken.delete(oldest.token);
       }
-      const record = this.makeRecord(identity);
+      const record = this.makeRecord({ key: identity.key, username: identity.username, sub: identity.sub });
+      this.byToken.set(record.token, record);
+      await this.persist();
+      return { token: record.token, expiresAt: record.expiresAt };
+    });
+  }
+
+  /** Issue (or reuse) the OpenTV MCP token bound to one agent for a user. */
+  async issueForAgent(identity: McpTokenIdentity, agent: string, clientVersion?: string): Promise<{ token: string; expiresAt: number }> {
+    await this.ensureLoaded();
+    return this.enqueueWrite(async () => {
+      let changed = this.prune();
+      const now = this.now();
+      const minRemaining = Math.min(60_000, this.ttlMs / 2);
+      const existing = [...this.byToken.values()]
+        .filter(record => record.key === identity.key && record.agent === agent && record.expiresAt - now > minRemaining)
+        .sort((a, b) => b.createdAt - a.createdAt)[0];
+      if (existing) {
+        if (clientVersion && existing.clientVersion !== clientVersion) {
+          existing.clientVersion = clientVersion;
+          changed = true;
+        }
+        if (changed) await this.persist();
+        return { token: existing.token, expiresAt: existing.expiresAt };
+      }
+      for (const [token, record] of this.byToken) {
+        if (record.key === identity.key && record.agent === agent) {
+          this.byToken.delete(token);
+          changed = true;
+        }
+      }
+      const userTokens = [...this.byToken.values()].filter(r => r.key === identity.key).sort((a, b) => a.createdAt - b.createdAt);
+      while (userTokens.length >= this.maxPerUser) {
+        const oldest = userTokens.shift()!;
+        this.byToken.delete(oldest.token);
+      }
+      const record = this.makeRecord({
+        key: identity.key,
+        username: identity.username,
+        sub: identity.sub,
+        agent,
+        ...(clientVersion ? { clientVersion } : {}),
+      });
       this.byToken.set(record.token, record);
       await this.persist();
       return { token: record.token, expiresAt: record.expiresAt };
@@ -164,19 +240,26 @@ export class OpenTvMcpTokenStore {
         return undefined;
       }
       this.byToken.delete(token);
-      const record = this.makeRecord({ key: existing.key, username: existing.username, sub: existing.sub });
+      const record = this.makeRecord({
+        key: existing.key,
+        username: existing.username,
+        sub: existing.sub,
+        ...(existing.agent ? { agent: existing.agent } : {}),
+        ...(existing.clientVersion ? { clientVersion: existing.clientVersion } : {}),
+      });
       this.byToken.set(record.token, record);
       await this.persist();
       return { token: record.token, expiresAt: record.expiresAt };
     });
   }
 
+  /** Rotate the caller's own token scope: legacy unbound tokens stay separate from agent-bound tokens. */
   async rotate(identity: McpTokenIdentity): Promise<{ token: string; expiresAt: number }> {
     await this.ensureLoaded();
     return this.enqueueWrite(async () => {
       this.prune();
       for (const [token, record] of this.byToken) {
-        if (record.key === identity.key) this.byToken.delete(token);
+        if (record.key === identity.key && record.agent === identity.agent) this.byToken.delete(token);
       }
       // Cap active tokens per user across additional non-rotating mints as well.
       const userTokens = [...this.byToken.values()].filter(r => r.key === identity.key).sort((a, b) => a.createdAt - b.createdAt);
@@ -184,7 +267,13 @@ export class OpenTvMcpTokenStore {
         const oldest = userTokens.shift()!;
         this.byToken.delete(oldest.token);
       }
-      const record = this.makeRecord(identity);
+      const record = this.makeRecord({
+        key: identity.key,
+        username: identity.username,
+        sub: identity.sub,
+        ...(identity.agent ? { agent: identity.agent } : {}),
+        ...(identity.clientVersion ? { clientVersion: identity.clientVersion } : {}),
+      });
       this.byToken.set(record.token, record);
       await this.persist();
       return { token: record.token, expiresAt: record.expiresAt };

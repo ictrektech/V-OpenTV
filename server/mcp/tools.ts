@@ -92,7 +92,7 @@ import { cancelLocalH3, getLocalH3LaunchStatus, startLocalH3 } from '../provider
 import { runLocalH3Doctor } from '../providers/local-video.ts';
 import { createWorkflowProviderAdapter, getProviderService, ProviderService } from '../providers/store.ts';
 import { CancelledNodeRun, WorkflowExecutor } from '../workflows/executor.ts';
-import { normalizeTrackingHostId } from '../../shared/tracking-config.ts';
+import { normalizeMcpAgentId } from './mcp-tokens.ts';
 import type { OpenTvTracker, RequestTrackingContext } from '../tracking.ts';
 import { MediaNodeBusyError, MissingProviderCredentialsError } from '../providers/errors.ts';
 import { accountHint, accountSummary, needsLogin } from './account.ts';
@@ -142,12 +142,7 @@ export function mcpServerInfo() {
 
 export function mcpClientApp(name: unknown): string {
   if (typeof name !== 'string' || !name.trim()) return 'none';
-  switch (name.trim().toLowerCase()) {
-    case 'codex-mcp-client': return 'codex';
-    case 'claude-ai': return 'claude';
-    case 'visual studio code': return 'vscode';
-    default: return normalizeTrackingHostId(name);
-  }
+  return normalizeMcpAgentId(name) ?? 'other';
 }
 
 export interface McpSessionState {

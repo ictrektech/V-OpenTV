@@ -3296,7 +3296,7 @@ export async function createServer(
       const agents = await detectViviAgents(currentVosToken());
       c.header('Cache-Control', 'no-store');
       return c.json({
-        ...baseConfig, endpoint, internalEndpoint, ...(lanEndpoint ? { lanEndpoint } : {}), clients: buildVosMcpClientEntries(endpoint, internalEndpoint, issued?.token ?? ''), vosMode: true, vosAgents: agents, connections: mcpConnections.list(identity?.key),
+        ...baseConfig, endpoint, internalEndpoint, ...(lanEndpoint ? { lanEndpoint } : {}), clients: buildVosMcpClientEntries(endpoint, internalEndpoint, issued?.token ?? ''), vosMode: true, ...(identity?.username ? { username: identity.username } : {}), vosAgents: agents, connections: mcpConnections.list(identity?.key),
         ...(issued ? { tokenExpiresAt: new Date(issued.expiresAt).toISOString() } : {}),
         availableSkills: resources.map(resource => resource.name), translocated: false, failedHosts: [], newHosts: [],
       });
@@ -3324,7 +3324,7 @@ export async function createServer(
     });
   });
 
-  registerMcpAccessRoutes(api, { vosMode, vosAuth, mcpTokens, connections: mcpConnections });
+  registerMcpAccessRoutes(api, { vosMode, vosAuth, mcpTokens, connections: mcpConnections, mcpEndpointFor: request => vosMcpEndpoint(request) });
 
   // Only our own MCP probes need desktop catalog verification. Keep these
   // settings out of external agent environments and persisted host entries.

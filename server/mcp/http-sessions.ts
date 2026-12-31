@@ -16,13 +16,20 @@ export interface HttpSessionRecord {
 export const sessions = new Map<string, HttpSessionRecord>();
 export const fallbackState: McpSessionState = {};
 
-function pruneSessions(): void {
-  const now = Date.now();
+export function pruneSessions(now: number = Date.now()): void {
   for (const [id, session] of sessions) {
-    if (now - session.lastActiveAt > SESSION_TTL_MS) {
+    if (now - session.lastActiveAt > SESSION_TTL_MS && session.pending.size === 0) {
       sessions.delete(id);
     }
   }
+}
+
+export function isSessionLive(id: string, now: number = Date.now()): boolean {
+  const session = sessions.get(id);
+  if (!session) return false;
+  if (now - session.lastActiveAt <= SESSION_TTL_MS) return true;
+  if (session.pending.size === 0) sessions.delete(id);
+  return false;
 }
 
 export function createSession(): HttpSessionRecord {
