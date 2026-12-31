@@ -32,6 +32,7 @@ import { mkdir, writeFile } from '../projects/project-files.ts';
 import path from 'node:path';
 import { appendTextPath } from './text-url.ts';
 import { initializeLocale } from './initial-locale.ts';
+import { vendorProviderPresets } from './vendor-presets.ts';
 import { readConfigBytes, writePrivateConfig } from './private-config.ts';
 import { vosScopedPath, currentVosToken } from '../vos-auth.ts';
 import { V_SCHEDULER_PROVIDER_ID, listVSchedulerModels, vSchedulerApiBaseUrl } from './v-scheduler.ts';
@@ -540,8 +541,6 @@ function buildDefaultProviders(): ProviderConfig[] {
   const openRouterKey = process.env.OPENROUTER_API_KEY?.trim() || '';
   const openAiKey = process.env.OPENAI_API_KEY?.trim() || '';
   const geminiKey = process.env.GEMINI_API_KEY?.trim() || '';
-  const deepSeekKey = process.env.DEEPSEEK_API_KEY?.trim() || '';
-  const minimaxKey = process.env.MINIMAX_API_KEY?.trim() || '';
   const compatUrl = process.env.OPENAI_COMPATIBLE_BASE_URL?.trim() || '';
   const compatKey = process.env.OPENAI_COMPATIBLE_API_KEY?.trim() || '';
 
@@ -622,26 +621,7 @@ function buildDefaultProviders(): ProviderConfig[] {
       notes: 'Google Gemini multimodal language models via OpenAI-compatible endpoint.',
       updatedAt: now,
     },
-    {
-      id: 'deepseek',
-      kind: 'openai-compatible',
-      name: 'DeepSeek',
-      enabled: Boolean(deepSeekKey),
-      baseUrl: 'https://api.deepseek.com/v1',
-      ...(deepSeekKey ? { apiKey: deepSeekKey } : {}),
-      notes: 'DeepSeek Chat & Reasoner for low-cost scriptwriting and storyboarding.',
-      updatedAt: now,
-    },
-    {
-      id: 'minimax',
-      kind: 'openai-compatible',
-      name: 'MiniMax',
-      enabled: Boolean(minimaxKey),
-      baseUrl: 'https://api.minimaxi.com/v1',
-      ...(minimaxKey ? { apiKey: minimaxKey } : {}),
-      notes: 'MiniMax M2.1 / Text / Vision models via OpenAI-compatible endpoint.',
-      updatedAt: now,
-    },
+    ...vendorProviderPresets(env, now),
     {
       id: 'comfyui',
       kind: 'openai-compatible',
