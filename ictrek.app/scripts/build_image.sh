@@ -113,15 +113,49 @@ fi
 DATE="$(date +%Y%m%d)"
 BASE_TAG="${PROFILE_TAG}_${DATE}"
 
-# One tag per day per arch: a rebuild overwrites amd_YYYYMMDD instead of
-# stepping aside to _2/_3, so the release table always names the same tag.
+# A rebuild on the same day must not overwrite a tag already in the release
+# table or cached by deployments: a tag counts as taken when the registry serves
+# a manifest for it or this host already holds the image. Same-day rebuilds
+# therefore step aside to _2, _3, ... unless the caller names the tag explicitly.
+
+tag_taken() {
+  local tag="$1"
+  if docker image inspect "${IMAGE_REPO}:${tag}" >/dev/null 2>&1; then
+    return 0
+  fi
+  if command -v timeout >/dev/null 2>&1; then
+    if timeout 20 docker manifest inspect "${IMAGE_REPO}:${tag}" >/dev/null 2>&1; then
+      return 0
+    fi
+  elif docker manifest inspect "${IMAGE_REPO}:${tag}" >/dev/null 2>&1; then
+    return 0
+  fi
+  return 1
+}
+
+next_free_tag() {
+  local base="$1" candidate="$1" n=1
+  while tag_taken "${candidate}"; do
+    n=$((n + 1))
+    if [[ "${n}" -gt 99 ]]; then
+      die "No free tag left for ${base} (_2.._99 are all taken)"
+    fi
+    candidate="${base}_${n}"
+  done
+  printf '%s\n' "${candidate}"
+}
 
 if [[ -n "${TAG_OVERRIDE}" ]]; then
   TAG="${TAG_OVERRIDE}"
 elif [[ -n "${TAG_SUFFIX}" ]]; then
   TAG="${BASE_TAG}${TAG_SUFFIX}"
-else
+elif [[ "${SKIP_BUILD}" == "1" || "${DRY_RUN}" == "1" ]]; then
   TAG="${BASE_TAG}"
+else
+  TAG="$(next_free_tag "${BASE_TAG}")"
+  if [[ "${TAG}" != "${BASE_TAG}" ]]; then
+    log "Tag ${BASE_TAG} is taken; building ${TAG} instead"
+  fi
 fi
 
 log "TARGET=${TARGET}"

@@ -50,7 +50,7 @@ CI 不构建镜像；发布前必须先在构建机上跑 `build_image.sh` 并�
 ./ictrek.app/scripts/build_image.sh --target arm
 ```
 
-镜像 tag 自动生成为 `amd_YYYYMMDD`（ARM 为 `arm_YYYYMMDD`），同一天重复构建会覆盖同名 tag；push 成功后自动把 tag 写进飞书发布表（`v-opentv` 列不存在时会自动创建，缺失的日期行会插到数据区顶部）。构建机需要 `~/.feishu.json`（字段 `feishu_app_id` / `feishu_app_secret`）。
+镜像 tag 自动生成为 `amd_YYYYMMDD`（ARM 为 `arm_YYYYMMDD`）；同日重复构建不会覆盖已有 tag，会自动顺延为 `_2`、`_3`。push 成功后自动把 tag 写进飞书发布表（`v-opentv` 列不存在时会自动创建，缺失的日期行会插到数据区顶部）。构建机需要 `~/.feishu.json`（字段 `feishu_app_id` / `feishu_app_secret`）。
 
 常用选项：`--no-push` 只构建不推送、`--no-feishu` 跳过飞书写入、`--dry-run` 只打印计划、`--sheet` 覆盖目标 sheet、`--tag` / `--suffix` 自定义 tag、`--feishu-only` 补登已有 tag。
 
