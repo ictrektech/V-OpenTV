@@ -603,7 +603,7 @@ export async function generateCompatibleImage(opts: ImageGenerationRequest & {
       method: 'POST', redirect: 'error', signal, body,
       headers: compatHeaders(opts.apiKey, json ? { 'Content-Type': 'application/json' } : {}),
     }), body, signal, optionalSize ? makeBody : undefined);
-    return editResults(res, signal, compatibleFetch);
+    return editResults(res, signal, compatibleFetch, { apiKey: opts.apiKey, signal: opts.signal, fetch: compatibleFetch, onProgress: opts.onProgress });
   }
   const images = await generationStep('read', async () => {
     for (const input of refs) {
@@ -630,7 +630,7 @@ export async function generateCompatibleImage(opts: ImageGenerationRequest & {
     const body = res.headers.get('content-type')?.includes('json') ? await readErrorBody(res) : await res.text().catch(() => '');
     throw new Error(`Compatible image failed (HTTP ${res.status}): ${compatibleErrorDetail(body, opts.apiKey)}`);
   }
-  return generationResults(res, opts.signal);
+  return generationResults(res, opts.signal, { apiKey: opts.apiKey, signal: opts.signal, fetch: compatibleFetch, onProgress: opts.onProgress });
 }
 
 interface ArkTask {

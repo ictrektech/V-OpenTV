@@ -2,11 +2,22 @@ import { maskByteLimit, maskPixelLimit } from '../../shared/image-mask.ts';
 import { probeImageBufferDimensions } from '../media/image-dimensions.ts';
 import { open } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { downloadMediaOutput } from './atlascloud.ts';
 import { validateProviderMediaInput } from '../media/validate-media.ts';
 
 const maxFile = 30 * 1024 * 1024;
 const maxBatch = 50 * 1024 * 1024;
+const imageJobTimeoutMs = 16 * 60_000;
+const imageJobPollMs = 500;
+const imageStudioApiBase = 'http://image-studio-backend:5000/api/v1';
+
+export interface CompatibleImageJobOptions {
+  apiKey?: string;
+  signal?: AbortSignal;
+  fetch?: (url: string | URL, init: RequestInit) => Promise<Response>;
+  onProgress?: (status: string) => void | Promise<void>;
+}
 
 function imageUrl(value: string) {
   const url = URL.parse(value);
@@ -131,14 +142,128 @@ async function readBounded(response: Response, limit: number) {
   return Buffer.concat(parts);
 }
 
-export async function editResults(response: Response, signal: AbortSignal, download: (url: string, init: RequestInit) => Promise<Response>) {
+function validImageSegment(value: string) {
+  return value.length > 0 && value.length <= 128 && value !== '.' && value !== '..' && /^[A-Za-z0-9_.-]+$/.test(value);
+}
+
+interface ImageJob {
+  id: string;
+  status: string;
+}
+
+function imageJobResponse(payload: unknown): ImageJob | undefined {
+  if (!payload || typeof payload !== 'object') return undefined;
+  const record = payload as Record<string, unknown>;
+  const nested = record.image_studio_job && typeof record.image_studio_job === 'object'
+    ? record.image_studio_job as Record<string, unknown> : undefined;
+  if (record.object !== 'image_studio.generation.job' && !nested) return undefined;
+  const id = typeof nested?.job_id === 'string' && nested.job_id.trim() ? nested.job_id.trim()
+    : typeof record.id === 'string' ? record.id.trim() : '';
+  if (!validImageSegment(id)) throw new Error('Invalid image job response.');
+  const status = typeof nested?.status === 'string' ? nested.status
+    : typeof record.status === 'string' ? record.status : '';
+  return { id, status: status.trim().toLowerCase() };
+}
+
+async function imageJobResults(job: ImageJob, options: CompatibleImageJobOptions) {
+  const fetchImpl = options.fetch ?? fetch;
+  const apiBase = imageStudioApiBase;
+  const headers: Record<string, string> = { 'User-Agent': 'OpenTV/1.0', Accept: 'application/json' };
+  const apiKey = options.apiKey?.trim();
+  if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+  const timeout = AbortSignal.timeout(imageJobTimeoutMs);
+  const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
+  let names: unknown[] = [];
+  for (;;) {
+    signal.throwIfAborted();
+    let response: Response;
+    try {
+      response = await fetchImpl(`${apiBase}/jobs/${encodeURIComponent(job.id)}`, {
+        method: 'GET', headers, redirect: 'error', signal,
+      });
+    } catch (error) {
+      if (!options.signal?.aborted && timeout.aborted) throw new Error('Image job timed out.');
+      throw error;
+    }
+    if (!response.ok) {
+      await response.body?.cancel();
+      throw new Error(`Image job poll failed (HTTP ${response.status}).`);
+    }
+    let payload: Record<string, unknown>;
+    try {
+      payload = await response.json() as Record<string, unknown>;
+    } catch {
+      throw new Error('Invalid image job response.');
+    }
+    const status = typeof payload?.status === 'string' ? payload.status.trim().toLowerCase() : '';
+    await options.onProgress?.(status || 'queued');
+    if (status === 'succeeded') {
+      names = Array.isArray(payload.outputs) ? payload.outputs : [];
+      if (!names.length) throw new Error('Image job returned no images.');
+      break;
+    }
+    if (['failed', 'cancelled', 'canceled'].includes(status)) {
+      const reason = typeof payload.error === 'string' ? payload.error.trim().slice(0, 300) : '';
+      throw new Error(`Image job ${status}${reason ? `: ${reason}` : ''}.`);
+    }
+    try {
+      await delay(imageJobPollMs, undefined, { signal });
+    } catch {
+      if (options.signal?.aborted) throw options.signal.reason ?? new Error('Image job aborted.');
+      throw new Error('Image job timed out.');
+    }
+  }
+  const outputs: Array<{ buffer: Buffer; mimeType: string }> = [];
+  let remaining = maxBatch;
+  for (const raw of names.slice(0, 4)) {
+    signal.throwIfAborted();
+    const name = typeof raw === 'string' ? raw.trim() : '';
+    if (!validImageSegment(name)) throw new Error('Invalid image job output.');
+    let image: { buffer: Buffer; mimeType: string } | undefined;
+    for (let attempt = 0; !image; attempt++) {
+      try {
+        const response = await fetchImpl(`${apiBase}/outputs/${encodeURIComponent(job.id)}/${encodeURIComponent(name)}`, {
+          method: 'GET', headers: { ...headers, Accept: 'image/*' }, redirect: 'error', signal,
+        });
+        if (!response.ok || !response.body) {
+          await response.body?.cancel();
+          throw new Error(`Image output download failed (HTTP ${response.status}).`);
+        }
+        const parts = [];
+        let size = 0;
+        for await (const chunk of response.body) {
+          size += chunk.length;
+          if (size > Math.min(remaining, maxFile)) throw new Error('Oversized image response.');
+          parts.push(chunk);
+        }
+        image = await checkedImage(Buffer.concat(parts), signal);
+      } catch (error) {
+        if (attempt >= 1 || options.signal?.aborted) throw error;
+        await delay(250, undefined, { signal });
+      }
+    }
+    remaining -= image.buffer.length;
+    outputs.push(image);
+  }
+  if (!outputs.length) throw new Error('Image job returned no images.');
+  return outputs;
+}
+
+export async function editResults(
+  response: Response, signal: AbortSignal,
+  download: (url: string | URL, init: RequestInit) => Promise<Response>,
+  options: CompatibleImageJobOptions = {},
+) {
   const body = await readBounded(response, maxBatch * 2);
-  let data: unknown;
+  let parsed: unknown;
   try {
-    data = JSON.parse(body.toString())?.data;
+    parsed = JSON.parse(body.toString());
   } catch {
     throw new Error('Invalid image edit response.');
   }
+  const job = imageJobResponse(parsed);
+  if (job) return imageJobResults(job, { ...options, signal: options.signal ?? signal, fetch: options.fetch ?? download });
+  const data = (parsed as { data?: unknown })?.data;
   if (!Array.isArray(data) || !data.length) throw new Error('Compatible endpoint returned no images.');
   const outputs = [];
   let remaining = maxBatch;
@@ -155,8 +280,12 @@ export async function editResults(response: Response, signal: AbortSignal, downl
   return outputs;
 }
 
-export async function generationResults(res: Response, signal?: AbortSignal) {
-  const json = (await res.json()) as { data?: Array<{ b64_json?: string; url?: string }> };
+export async function generationResults(
+  res: Response, signal?: AbortSignal, options: CompatibleImageJobOptions = {},
+) {
+  const json = await res.json() as { data?: Array<{ b64_json?: string; url?: string }> } | null;
+  const job = imageJobResponse(json);
+  if (job) return imageJobResults(job, { ...options, signal: options.signal ?? signal });
   const items = Array.isArray(json?.data) ? json.data : [];
   if (!items.length) throw new Error('Compatible endpoint returned no images');
 

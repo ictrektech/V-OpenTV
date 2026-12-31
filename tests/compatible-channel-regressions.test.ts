@@ -45,6 +45,95 @@ test('generations reject empty base64 without a usable URL', async t => {
   await assert.rejects(generateCompatibleImage(image), /returned no images/);
 });
 
+test('Image Studio 202 generation jobs are polled and downloaded with provider credentials', async t => {
+  const png = makeValidPng(1, 2, 3, 32, 32);
+  const job = 'job_20261231_064835_de3e1500';
+  const calls: Array<{ url: string; auth: string | null }> = [];
+  let polls = 0;
+  t.mock.method(globalThis, 'fetch', async (target: string, init: RequestInit) => {
+    calls.push({ url: target, auth: new Headers(init.headers).get('authorization') });
+    if (target.endsWith('/images/generations')) {
+      return Response.json({
+        id: job, object: 'image_studio.generation.job', status: 'queued', model: 'sd-turbo',
+        image_studio_job: { job_id: job, status: 'queued', outputs: [] },
+      }, { status: 202 });
+    }
+    if (target === 'http://image-studio-backend:5000/api/v1/jobs/' + job) {
+      polls += 1;
+      return Response.json({
+        job_id: job, status: polls < 2 ? 'running' : 'succeeded',
+        outputs: polls < 2 ? [] : ['output.png'], error: '',
+      });
+    }
+    if (target === 'http://image-studio-backend:5000/api/v1/outputs/' + job + '/output.png') {
+      return new Response(new Uint8Array(png), { headers: { 'Content-Type': 'image/png' } });
+    }
+    throw new Error('unexpected request: ' + target);
+  });
+  const progress: string[] = [];
+  const outputs = await generateCompatibleImage({
+    ...image, apiKey: 'vos-token', onProgress: status => { progress.push(status); },
+  });
+  assert.deepEqual(outputs, [{ buffer: png, mimeType: 'image/png' }]);
+  assert.deepEqual(calls, [
+    { url: channel.baseUrl + '/images/generations', auth: 'Bearer vos-token' },
+    { url: 'http://image-studio-backend:5000/api/v1/jobs/' + job, auth: 'Bearer vos-token' },
+    { url: 'http://image-studio-backend:5000/api/v1/jobs/' + job, auth: 'Bearer vos-token' },
+    { url: 'http://image-studio-backend:5000/api/v1/outputs/' + job + '/output.png', auth: 'Bearer vos-token' },
+  ]);
+  assert.deepEqual(progress, ['running', 'succeeded']);
+});
+
+test('Image Studio 202 edit jobs are polled and downloaded with provider credentials', async t => {
+  const png = makeValidPng(1, 2, 3, 32, 32);
+  const job = 'job_20261231_064836_de3e1500';
+  const calls: string[] = [];
+  t.mock.method(globalThis, 'fetch', async (target: string, init: RequestInit) => {
+    calls.push(target);
+    assert.equal(new Headers(init.headers).get('authorization'), 'Bearer vos-token');
+    if (target.endsWith('/images/edits')) {
+      return Response.json({
+        id: job, object: 'image_studio.generation.job', status: 'queued',
+        image_studio_job: { job_id: job, status: 'queued', outputs: [] },
+      }, { status: 202 });
+    }
+    if (target === 'http://image-studio-backend:5000/api/v1/jobs/' + job) {
+      return Response.json({ job_id: job, status: 'succeeded', outputs: ['out.png'], error: '' });
+    }
+    if (target === 'http://image-studio-backend:5000/api/v1/outputs/' + job + '/out.png') {
+      return new Response(new Uint8Array(png), { headers: { 'Content-Type': 'image/png' } });
+    }
+    throw new Error('unexpected request: ' + target);
+  });
+  const outputs = await generateCompatibleImage({ ...image, apiKey: 'vos-token', referenceImages: [png] });
+  assert.deepEqual(outputs, [{ buffer: png, mimeType: 'image/png' }]);
+  assert.deepEqual(calls, [
+    channel.baseUrl + '/images/edits',
+    'http://image-studio-backend:5000/api/v1/jobs/' + job,
+    'http://image-studio-backend:5000/api/v1/outputs/' + job + '/out.png',
+  ]);
+});
+
+test('failed Image Studio jobs surface the job error without retrying', async t => {
+  const job = 'job_20261231_064837_de3e1500';
+  let polls = 0;
+  t.mock.method(globalThis, 'fetch', async (target: string) => {
+    if (target.endsWith('/images/generations')) {
+      return Response.json({
+        id: job, object: 'image_studio.generation.job', status: 'queued',
+        image_studio_job: { job_id: job, status: 'queued', outputs: [] },
+      }, { status: 202 });
+    }
+    if (target === 'http://image-studio-backend:5000/api/v1/jobs/' + job) {
+      polls += 1;
+      return Response.json({ job_id: job, status: 'failed', outputs: [], error: 'model not loaded' });
+    }
+    throw new Error('unexpected request: ' + target);
+  });
+  await assert.rejects(generateCompatibleImage(image), /Image job failed: model not loaded/);
+  assert.equal(polls, 1);
+});
+
 test('catalog readiness tolerates a legacy descriptor missing its nested declaration', () => {
   const [model] = compatibleCatalog(channel, readCompatibleCatalog([clip]));
   Reflect.deleteProperty(model.compatible!, 'declared');
