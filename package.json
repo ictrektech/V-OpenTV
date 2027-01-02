@@ -82,7 +82,7 @@
     "@lexical/react": "^0.54.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@opendesignai/contracts": "0.1.0-alpha.4",
-    "@opendesignai/shell-sdk": "0.1.0-alpha.4",
+    "@opendesignai/shell-sdk": "0.1.0-alpha.5",
     "@powerformer/lens": "^0.1.7",
     "@powerformer/prism-client": "^1.0.1",
     "@powerformer/vela-cli": "0.1.15",
